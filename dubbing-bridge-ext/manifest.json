@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "더빙 스튜디오 브릿지 (YouTube 연동)",
+  "version": "1.0.0",
+  "description": "GitHub Pages 더빙 스튜디오와 유튜브 탭을 연결해 자막·저작권 추출, 보컬 캔슬러, 탭 캡처를 지원합니다.",
+  "permissions": ["sidePanel", "tabs", "activeTab", "tabCapture", "storage"],
+  "host_permissions": ["https://www.youtube.com/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "더빙 스튜디오 사이드 패널 열기"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://*.github.io/*", "http://localhost/*"],
+      "js": ["detector.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
