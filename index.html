@@ -24,7 +24,7 @@
     }
     .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:1rem; }
     .brand-badge { background:linear-gradient(135deg,var(--accent),var(--cyan)); width:30px; height:30px; border-radius:8px; display:grid; place-items:center; }
-    .url-loader { display:flex; flex:1; max-width:740px; gap:7px; align-items:center; flex-wrap:wrap; }
+    .url-loader { display:flex; flex:1; max-width:840px; gap:7px; align-items:center; flex-wrap:wrap; }
     input[type="text"], input[type="number"], input[type="password"], select, textarea {
       background:var(--bg-app); border:1px solid var(--border); color:var(--text-main);
       border-radius:var(--radius-sm); padding:7px 10px; font-size:0.86rem; outline:none; font-family:inherit;
@@ -35,15 +35,16 @@
       background:var(--bg-card); color:var(--text-main); border:1px solid var(--border);
       border-radius:var(--radius-sm); padding:7px 11px; font-size:0.82rem; font-weight:600;
       cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
-      gap:5px; transition:all 0.15s; font-family:inherit; white-space:nowrap;
+      gap:5px; transition:all 0.15s; font-family:inherit; white-space:nowrap; text-decoration:none;
     }
     button:hover:not(:disabled), .file-btn:hover { background:var(--bg-hover); border-color:#3b4761; }
-    button:disabled { opacity:0.45; cursor:not-allowed; }
-    button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
-    button.primary:hover:not(:disabled) { background:var(--accent-hover); }
+    button:disabled, .file-btn.disabled { opacity:0.45; cursor:not-allowed; }
+    button.primary, .file-btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+    button.primary:hover:not(:disabled), .file-btn.primary:hover { background:var(--accent-hover); }
     button.danger { background:var(--danger); border-color:var(--danger); color:#fff; }
-    button.success { background:var(--success); border-color:var(--success); color:#052e22; }
+    button.success, .file-btn.success { background:var(--success); border-color:var(--success); color:#052e22; }
     button.warn-btn { background:rgba(245,158,11,0.16); border-color:var(--warning); color:#fcd34d; }
+    button.cyan-btn { background:rgba(6,182,212,0.16); border-color:var(--cyan); color:#67e8f9; }
     button.active { background:rgba(99,102,241,0.22); border-color:var(--accent); color:#a5b4fc; }
     button.help-active { background:rgba(6,182,212,0.24); border-color:var(--cyan); color:#67e8f9; box-shadow:0 0 0 2px rgba(6,182,212,0.28); }
 
@@ -54,6 +55,11 @@
       color:#cffafe; font-size:0.8rem; padding:6px 14px; text-align:center; display:none; align-items:center; justify-content:center; gap:10px;
     }
     body.help-mode-active .help-banner { display:flex; }
+    .ext-status-banner {
+      background:rgba(16,185,129,0.12); border-bottom:1px solid rgba(16,185,129,0.35);
+      color:#a7f3d0; font-size:0.81rem; padding:7px 14px; display:none; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap;
+    }
+    .ext-status-banner.show { display:flex; }
     .help-tooltip {
       position:fixed; z-index:200; pointer-events:none; max-width:300px; background:#0f172a;
       color:#f8fafc; border:1px solid var(--cyan); border-radius:10px; padding:10px 12px;
@@ -182,13 +188,14 @@
     .take-controls { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:0.79rem; }
 
     .hint { font-size:0.78rem; color:var(--text-muted); background:rgba(148,163,184,0.08); border-left:3px solid var(--accent); padding:8px 10px; border-radius:0 6px 6px 0; }
+    .hint.warn { border-left-color:var(--warning); background:rgba(245,158,11,0.08); color:#fde68a; }
     .hint.legal { border-left-color:var(--danger); background:rgba(239,68,68,0.09); color:#fecaca; }
 
     .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.72); display:none; place-items:center; z-index:50; padding:16px; }
     .modal-backdrop.open { display:grid; }
     .modal {
       background:var(--bg-panel); border:1px solid var(--border); border-radius:var(--radius);
-      max-width:540px; width:100%; padding:16px; display:flex; flex-direction:column; gap:11px; max-height:90vh; overflow-y:auto;
+      max-width:560px; width:100%; padding:16px; display:flex; flex-direction:column; gap:11px; max-height:90vh; overflow-y:auto;
     }
     textarea { width:100%; min-height:130px; resize:vertical; }
 
@@ -221,9 +228,15 @@
       <button class="primary hidden" id="btn-bridge-reconnect">🔄 유튜브 탭 재연결</button>
       <label for="local-file-input" id="lbl-local-file" class="file-btn">📁 로컬 영상</label>
       <input type="file" id="local-file-input" accept="video/*" class="hidden" />
+      <button id="btn-ext-modal" class="cyan-btn">🧩 확장 설치·안내</button>
       <button id="btn-help-mode">❓ 도움말</button>
     </div>
   </header>
+
+  <div class="ext-status-banner" id="ext-status-banner">
+    <span>✅ <b>더빙 스튜디오 확장 브릿지 설치됨</b> — 유튜브 영상을 열고 크롬 우측 상단 확장 아이콘(🎙️)을 눌러 사이드 패널을 여세요!</span>
+    <a href="https://www.youtube.com" target="_blank" rel="noopener" class="file-btn success" style="padding:4px 10px;font-size:0.78rem;">▶ 유튜브 열기</a>
+  </div>
 
   <div class="help-banner" id="help-banner">
     <span>❓ <b>도움말 모드 ON</b> — 점선 영역 위에 마우스를 올리면 설명이 나타납니다.</span>
@@ -400,7 +413,7 @@
         <div class="tabs">
           <button class="tab-btn active" data-tab="tab-script">💬 자막 / 대본</button>
           <button class="tab-btn" data-tab="tab-takes">🎙️ 녹음 &amp; 싱크</button>
-          <button class="tab-btn" data-tab="tab-guide">🎬 추출 &amp; 저작권</button>
+          <button class="tab-btn" data-tab="tab-guide">🎬 확장 · 추출 · 저작권</button>
         </div>
 
         <div class="tab-content active" id="tab-script">
@@ -451,11 +464,17 @@
 
         <div class="tab-content" id="tab-guide">
           <div class="control-box">
+            <strong>🧩 PC 확장 브릿지 설치 (선택 · 권장)</strong>
+            <p style="font-size:0.8rem;color:var(--text-muted);">
+              크롬/엣지에서 확장 브릿지를 설치해 허락하시면 <b>자막·저작권 자동 추출, 보컬 캔슬러, 팝업 없는 영상 추출, 모든 유튜브 영상 지원</b>이 자동으로 활성화됩니다.
+            </p>
+            <button class="cyan-btn" id="btn-guide-open-ext">🧩 확장 프로그램 다운로드 &amp; 설치 안내</button>
+          </div>
+          <div class="control-box">
             <strong>🎬 더빙 영상 추출 안내</strong>
-            <ul style="font-size:0.81rem;color:var(--text-muted);padding-left:18px;display:flex;flex-direction:column;gap:5px;">
-              <li><b>더빙된 영상만 추출:</b> 추출 시 원본 유튜브 소리는 자동 음소거되며, <b>내 더빙 음원만</b> 영상과 합성되어 <code>.webm</code>으로 저장됩니다.</li>
-              <li><b>하이브리드 브릿지 모드:</b> 확장 사이드 패널에서 열면 팝업 없는 탭 캡처·자막 자동 불러오기·보컬 캔슬러·라이선스 확인이 자동 활성화됩니다.</li>
-            </ul>
+            <p style="font-size:0.8rem;color:var(--text-muted);">
+              추출 시 원본 유튜브 소리는 자동 음소거되며, <b>내 더빙 음원만</b> 영상과 합성되어 <code>.webm</code>으로 저장됩니다. (PC 브라우저 전용)
+            </p>
             <button class="success" id="btn-guide-open-export">🎬 더빙 영상 추출 열기</button>
           </div>
           <div class="hint legal">
@@ -478,6 +497,69 @@
     <div class="help-tooltip-body" id="help-tooltip-body"></div>
   </div>
 
+  <!-- Modal: Extension Bridge Install & Permission Consent -->
+  <div class="modal-backdrop" id="modal-ext">
+    <div class="modal">
+      <div class="panel-header" style="margin:0;">
+        <div class="panel-title">🧩 유튜브 더빙 확장 브릿지 설치</div>
+        <button id="btn-close-ext-modal" class="icon-btn">✕</button>
+      </div>
+
+      <div id="ext-modal-mobile-note" class="hint warn hidden">
+        <b>📱 모바일 브라우저로 접속하셨습니다</b><br/>
+        스마트폰에서는 크롬 확장 프로그램 설치가 지원되지 않아 기본 웹앱 모드(유튜브 퍼가기 허용 영상·마이크 녹음·비포/애프터 비교)로 동작합니다. 전체 기능은 PC 크롬/엣지에서 이용하세요.
+      </div>
+
+      <div id="ext-modal-body-uninstalled">
+        <div class="hint" style="margin-bottom:10px;">
+          <b>확장 브릿지를 설치하면 아래 작업을 앱이 자동으로(알아서) 처리합니다:</b><br/>
+          • 열려 있는 유튜브 탭의 재생·루프·음소거·<b>보컬 캔슬러</b> 자동 제어<br/>
+          • 유튜브 영상의 <b>자막 트랙 및 저작권(CC) 정보</b> 자동 읽기<br/>
+          • 영상 추출 시 현재 유튜브 탭 화면 자동 캡처 (외부 서버 전송 없음)
+        </div>
+
+        <div class="hint legal" style="margin-bottom:10px;">
+          <label style="display:flex;align-items:flex-start;gap:7px;color:#fff;font-weight:600;cursor:pointer;">
+            <input type="checkbox" id="chk-ext-permission-agree" style="margin-top:3px;" />
+            <span>확장 프로그램이 내 브라우저의 유튜브 탭을 자동으로 제어하고 자막·화면을 읽는 것에 동의(허락)합니다.</span>
+          </label>
+        </div>
+
+        <div class="control-box">
+          <strong>📦 설치 순서 (1분 완료)</strong>
+          <ol style="font-size:0.81rem;color:var(--text-muted);padding-left:18px;display:flex;flex-direction:column;gap:5px;">
+            <li><b>1단계:</b> 아래 <b>[확장 프로그램 다운로드 (.zip)]</b>를 눌러 압축을 풉니다.</li>
+            <li><b>2단계:</b> 아래 <b>[설치 페이지 주소 복사]</b>를 누른 뒤, 새 탭 주소창에 붙여넣기(<code>Ctrl+V</code>) 해 이동합니다.</li>
+            <li><b>3단계:</b> 우측 상단 <b>개발자 모드 ON</b> → <b>[압축해제된 확장 프로그램을 로드합니다]</b> 클릭 → 압축 푼 폴더 선택</li>
+            <li><b>4단계:</b> 여기로 돌아와 <b>[설치 확인]</b> 클릭 후 유튜브에서 확장 아이콘(🎙️) 실행!</li>
+          </ol>
+          <div class="btn-group" style="margin-top:4px;">
+            <a href="./dubbing-bridge-ext.zip" download="dubbing-bridge-ext.zip" id="btn-download-ext-zip" class="file-btn success">⬇ 1. 확장 프로그램 (.zip)</a>
+            <button id="btn-copy-ext-url" class="primary">📋 2. 설치 페이지 주소 복사</button>
+          </div>
+          <div style="font-size:0.74rem;color:var(--text-muted);">* 브라우저 보안상 <code>chrome://extensions</code> 페이지는 웹에서 직접 열 수 없어 주소 복사로 안내합니다.</div>
+        </div>
+
+        <div class="btn-group" style="justify-content:space-between;margin-top:10px;">
+          <button id="btn-skip-ext">설치 안 하고 웹앱만 쓰기</button>
+          <button class="cyan-btn" id="btn-recheck-ext">🔄 3. 설치 확인 (새로고침)</button>
+        </div>
+      </div>
+
+      <div id="ext-modal-body-installed" class="hidden">
+        <div class="hint" style="border-left-color:var(--success);background:rgba(16,185,129,0.1);color:#a7f3d0;">
+          <b>✅ 확장 브릿지가 이미 설치되어 있습니다!</b><br/>
+          유튜브 영상 페이지로 이동한 뒤 크롬 우측 상단 <b>확장 아이콘(🧩 → 더빙 스튜디오 브릿지)</b>을 클릭하면 사이드 패널이 열리며 알아서 자동 연동됩니다.
+        </div>
+        <div class="btn-group" style="justify-content:flex-end;margin-top:10px;">
+          <button id="btn-close-ext-done">닫기</button>
+          <a href="https://www.youtube.com" target="_blank" rel="noopener" class="file-btn primary">▶ 유튜브 열기</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Import Subtitles -->
   <div class="modal-backdrop" id="modal-sub">
     <div class="modal">
       <div class="panel-header" style="margin:0;">
@@ -497,6 +579,7 @@
     </div>
   </div>
 
+  <!-- Modal: YouTube API Key -->
   <div class="modal-backdrop" id="modal-api">
     <div class="modal">
       <div class="panel-header" style="margin:0;">
@@ -517,6 +600,7 @@
     </div>
   </div>
 
+  <!-- Modal: Video Export -->
   <div class="modal-backdrop" id="modal-export">
     <div class="modal">
       <div class="panel-header" style="margin:0;">
@@ -567,9 +651,11 @@
 
   <script>
     const isBridgeEnv = new URLSearchParams(location.search).has('bridge') || window.parent !== window;
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
     const state = {
       mode: isBridgeEnv ? 'bridge' : 'youtube',
+      extInstalled: false,
       bridgeConnected: false, bridgeTime: 0, bridgeTracks: [],
       ytPlayer: null, ytReady: false, ytVideoId: 'aqz-KE-bpKQ', pendingSeek: null,
       ccEnabled: true, overlaySubEnabled: true, helpMode: false,
@@ -596,12 +682,12 @@
     const $ = (id) => document.getElementById(id);
     const localVideo = $('local-video');
 
-    // --- Interactive Help Registry ---
     const HELP_MAP = {
       '#yt-url-input': ['유튜브 주소 입력창', '단독 웹앱 모드에서 유튜브 링크나 11자리 영상 ID를 넣고 [불러오기]를 누르세요.'],
       '#btn-load-yt': ['유튜브 영상 불러오기', '입력한 유튜브 영상을 플레이어에 불러옵니다.'],
       '#btn-bridge-reconnect': ['유튜브 탭 재연결', '확장 사이드 패널에서 현재 열려 있는 유튜브 탭과 다시 동기화합니다.'],
       '#lbl-local-file': ['로컬 영상 불러오기', '내 PC의 영상(.mp4 등)을 불러옵니다. 중앙 보컬 제거(L-R)를 쓸 수 있습니다.'],
+      '#btn-ext-modal': ['확장 브릿지 설치 / 안내', '확장 브릿지 다운로드, 자동 제어 권한 동의 및 설치 페이지 안내를 엽니다.'],
       '#btn-help-mode': ['도움말 모드', '켜진 상태에서 원하는 버튼이나 영역에 마우스를 올리면 상세 사용법이 뜹니다. (ESC로 종료)'],
       '#btn-toggle-cc': ['유튜브 자체 자막(CC)', '유튜브 플레이어 내부 자막(CC)을 켜거나 끕니다.'],
       '#btn-toggle-overlay-sub': ['대본 오버레이 자막', '우측 [자막/대본] 탭 대사를 영상 영역 하단에 크게 띄워줍니다.'],
@@ -634,7 +720,7 @@
       '#btn-init-mic': ['마이크 연결', '마이크 권한을 허용해 연결합니다.'],
       '[data-tab="tab-script"]': ['자막 / 대본 탭', '자막 트랙 선택 및 대본 붙여넣기/편집을 합니다.'],
       '[data-tab="tab-takes"]': ['녹음 & 싱크 탭', '더빙 녹음 및 테이크별 싱크(ms)·볼륨을 조절합니다.'],
-      '[data-tab="tab-guide"]': ['추출 & 저작권 탭', '영상 추출 안내와 저작권 주의사항을 확인합니다.'],
+      '[data-tab="tab-guide"]': ['확장 · 추출 · 저작권 탭', '확장 브릿지 다운로드, 영상 추출 방법 및 저작권 안내를 확인합니다.'],
       '#btn-open-import-sub': ['대본 붙여넣기', '유튜브 [스크립트 표시] 텍스트나 SRT/VTT를 붙여넣습니다.'],
       '#lbl-sub-file': ['자막 파일 불러오기', '.srt, .vtt 자막 파일을 불러옵니다.'],
       '#btn-clear-sub': ['대본 비우기', '등록된 대본을 모두 지웁니다.'],
@@ -714,6 +800,69 @@
       return '';
     }
 
+    // --- Extension Detector, Consent & Install Flow ---
+    function updateExtInstallUI(installed) {
+      state.extInstalled = installed;
+      if (isBridgeEnv) return;
+      $('btn-ext-modal').textContent = installed ? '🧩 확장 설치됨' : '🧩 확장 설치·안내';
+      $('btn-ext-modal').classList.toggle('active', installed);
+      $('ext-status-banner').classList.toggle('show', installed);
+      $('ext-modal-mobile-note').classList.toggle('hidden', !isMobile || installed);
+      $('ext-modal-body-uninstalled').classList.toggle('hidden', installed || isMobile);
+      $('ext-modal-body-installed').classList.toggle('hidden', !installed);
+      if (installed && $('modal-ext').classList.contains('open')) {
+        showToast('✅ 확장 브릿지 설치가 확인되었습니다!');
+      }
+    }
+
+    function openExtModal() {
+      updateExtInstallUI(state.extInstalled);
+      $('modal-ext').classList.add('open');
+    }
+    $('btn-ext-modal').addEventListener('click', openExtModal);
+    $('btn-guide-open-ext').addEventListener('click', openExtModal);
+    $('btn-close-ext-modal').addEventListener('click', () => $('modal-ext').classList.remove('open'));
+    $('btn-close-ext-done').addEventListener('click', () => $('modal-ext').classList.remove('open'));
+    $('btn-skip-ext').addEventListener('click', () => {
+      sessionStorage.setItem('skip_ext_prompt', '1');
+      $('modal-ext').classList.remove('open');
+    });
+    $('btn-recheck-ext').addEventListener('click', () => location.reload());
+
+    $('btn-download-ext-zip').addEventListener('click', (e) => {
+      if (!$('chk-ext-permission-agree').checked) {
+        e.preventDefault();
+        showToast('먼저 위 자동 제어 권한 동의 체크박스에 체크해 주세요!', 3000);
+        return;
+      }
+      showToast('확장 브릿지(.zip) 다운로드를 시작합니다. 압축을 푼 뒤 2단계 버튼을 눌러주세요!', 3500);
+    });
+
+    $('btn-copy-ext-url').addEventListener('click', async () => {
+      if (!$('chk-ext-permission-agree').checked) {
+        return showToast('먼저 위 자동 제어 권한 동의 체크박스에 체크해 주세요!', 3000);
+      }
+      try {
+        await navigator.clipboard.writeText('chrome://extensions');
+        showToast('chrome://extensions 복사 완료! 새 탭 주소창에 붙여넣기(Ctrl+V) 하세요.', 3800);
+      } catch {
+        prompt('아래 주소를 복사해 새 탭 주소창에 붙여넣으세요:', 'chrome://extensions');
+      }
+    });
+
+    if (!isBridgeEnv) {
+      if (document.documentElement.dataset.dubBridgeInstalled === '1') {
+        updateExtInstallUI(true);
+      } else {
+        window.postMessage({ __DUB_CHECK_INSTALLED__: true }, '*');
+        setTimeout(() => {
+          if (!state.extInstalled && !isMobile && !sessionStorage.getItem('skip_ext_prompt')) {
+            openExtModal();
+          }
+        }, 650);
+      }
+    }
+
     // --- Hybrid Bridge Communication ---
     function sendToBridge(msg) {
       if (window.parent !== window) window.parent.postMessage({ __DUB_WEBAPP__: true, ...msg }, '*');
@@ -729,6 +878,7 @@
       $('yt-url-input').classList.add('hidden');
       $('btn-load-yt').classList.add('hidden');
       $('lbl-local-file').classList.add('hidden');
+      $('btn-ext-modal').classList.add('hidden');
       $('btn-bridge-reconnect').classList.remove('hidden');
       $('btn-toggle-cc').style.display = 'none';
       $('btn-open-api-modal').style.display = 'none';
@@ -741,7 +891,9 @@
 
     window.addEventListener('message', (e) => {
       const d = e.data;
-      if (!d || !d.__DUB_BRIDGE__) return;
+      if (!d) return;
+      if (d.__DUB_BRIDGE_INSTALLED__) { updateExtInstallUI(true); return; }
+      if (!d.__DUB_BRIDGE__) return;
 
       if (d.type === 'BRIDGE_STATUS') {
         state.bridgeConnected = !!d.connected;
@@ -1120,11 +1272,8 @@
     }
     $('chk-vocal-remove').addEventListener('change', (e) => {
       state.localVocalCancel = e.target.checked;
-      if (state.mode === 'bridge') {
-        sendBridgeCmd('SET_VOCAL_CANCEL', { enabled: state.localVocalCancel });
-      } else {
-        ensureLocalAudioGraph(); updateVocalCancelRouting();
-      }
+      if (state.mode === 'bridge') sendBridgeCmd('SET_VOCAL_CANCEL', { enabled: state.localVocalCancel });
+      else { ensureLocalAudioGraph(); updateVocalCancelRouting(); }
       $('vocal-cut-status').textContent = state.localVocalCancel ? '음성 제거 ON' : '원본 오디오';
       showToast(state.localVocalCancel ? '중앙 보컬/음성 제거가 켜졌습니다.' : '원본 오디오로 복원했습니다.');
     });
@@ -1251,9 +1400,7 @@
       const txt = (idx >= 0 && state.subtitles[idx]) ? state.subtitles[idx].text : '';
       if (txt) { span.textContent = txt; span.style.display = 'inline-block'; }
       else span.style.display = 'none';
-      if (state.mode === 'bridge' && state.isExporting) {
-        sendToBridge({ type: 'BRIDGE_EXPORT_SUB_TEXT', text: txt });
-      }
+      if (state.mode === 'bridge' && state.isExporting) sendToBridge({ type: 'BRIDGE_EXPORT_SUB_TEXT', text: txt });
     }
 
     // --- Microphone & Voice FX ---
@@ -1351,7 +1498,7 @@
             <strong>${t.name} <span class="badge">${formatTime(t.startTime, true)} (${t.duration.toFixed(1)}초)</span></strong>
             <div class="btn-group">
               <button class="icon-btn ${t.id === state.selectedTakeId ? 'active' : ''}" data-act="select">${t.id === state.selectedTakeId ? '싱크 선택됨' : '싱크 사용'}</button>
-              <a href="${t.url}" download="${t.name}.webm" class="file-btn icon-btn" style="text-decoration:none;">⬇</a>
+              <a href="${t.url}" download="${t.name}.webm" class="file-btn icon-btn">⬇</a>
               <button class="icon-btn" data-act="del">✕</button>
             </div>
           </div>
@@ -1476,7 +1623,6 @@
       const take = state.takes.find((t) => t.id === $('export-take-select').value);
       if (audioMode === 'take' && !take) return showToast('먼저 더빙을 녹음해 주세요.');
 
-      // Hybrid Bridge Mode Export (delegates tabCapture & mixing to sidepanel.js)
       if (state.mode === 'bridge') {
         $('modal-export').classList.remove('open');
         setAudioCompareMode('dub', true);
