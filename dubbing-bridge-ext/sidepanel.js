@@ -1,22 +1,73 @@
 const DEFAULT_WEBAPP_URL = 'https://jawsbar81.github.io/dubbing-studio/';
 const frame = document.getElementById('app-frame');
 const urlInput = document.getElementById('webapp-url');
+const ytNavInput = document.getElementById('yt-nav-input');
+const settingsBar = document.getElementById('settings-bar');
 let currentExportSub = '';
 
-function loadWebApp(url) {
-  urlInput.value = url;
-  const sep = url.includes('?') ? '&' : '?';
-  frame.src = `${url}${sep}bridge=1`;
+function isYouTubeUrl(u) {
+  return /(youtube\.com|youtu\.be)/i.test(u);
+}
+
+function normalizeUrl(raw) {
+  let u = (raw || '').trim();
+  if (!u) return DEFAULT_WEBAPP_URL;
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  return u;
+}
+
+function loadWebApp(url, forceReload = false) {
+  const clean = normalizeUrl(url);
+  urlInput.value = clean;
+  const sep = clean.includes('?') ? '&' : '?';
+  const bust = forceReload ? `&_t=${Date.now()}` : '';
+  frame.src = `${clean}${sep}bridge=1${bust}`;
 }
 
 chrome.storage.local.get(['webappUrl'], (res) => {
-  loadWebApp(res.webappUrl || DEFAULT_WEBAPP_URL);
+  const saved = res.webappUrl;
+  if (!saved || isYouTubeUrl(saved) || !/^https?:\/\//i.test(saved)) {
+    chrome.storage.local.set({ webappUrl: DEFAULT_WEBAPP_URL }, () => loadWebApp(DEFAULT_WEBAPP_URL));
+  } else {
+    loadWebApp(saved);
+  }
+});
+
+// Open YouTube home, direct video URL, or search query in the main active tab
+async function openYouTubeInMainTab() {
+  const raw = ytNavInput.value.trim();
+  let targetUrl = 'https://www.youtube.com';
+
+  if (raw) {
+    if (/^[a-zA-Z0-9_-]{11}$/.test(raw)) {
+      targetUrl = `https://www.youtube.com/watch?v=${raw}`;
+    } else if (/^https?:\/\//i.test(raw) || isYouTubeUrl(raw)) {
+      targetUrl = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+    } else {
+      targetUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(raw)}`;
+    }
+  }
+
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (tab?.id) await chrome.tabs.update(tab.id, { url: targetUrl });
+  else await chrome.tabs.create({ url: targetUrl });
+}
+
+document.getElementById('btn-go-yt').addEventListener('click', openYouTubeInMainTab);
+ytNavInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') openYouTubeInMainTab();
+});
+
+document.getElementById('btn-toggle-settings').addEventListener('click', () => {
+  settingsBar.classList.toggle('open');
 });
 
 document.getElementById('btn-save-url').addEventListener('click', () => {
-  const u = urlInput.value.trim();
-  if (!u) return;
-  chrome.storage.local.set({ webappUrl: u }, () => loadWebApp(u));
+  const u = normalizeUrl(urlInput.value);
+  chrome.storage.local.set({ webappUrl: u }, () => {
+    loadWebApp(u, true);
+    settingsBar.classList.remove('open');
+  });
 });
 
 document.getElementById('btn-mic-setup').addEventListener('click', () => {
