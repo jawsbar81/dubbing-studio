@@ -4,6 +4,10 @@
   let hookedVideo = null;
   let lastExtractedVideoId = null;
 
+  // Direct pure-video export state
+  let exportRecorder = null, exportChunks = [], exportRaf = null;
+  let exportAudioCtx = null, exportTakeSource = null, exportSubText = '';
+
   function getVideoEl() {
     return document.querySelector('video.html5-main-video') || document.querySelector('video');
   }
@@ -19,47 +23,6 @@
 
   function notifySidePanel(payload) {
     chrome.runtime.sendMessage({ source: 'YT_CONTENT', ...payload }).catch(() => {});
-  }
-
-  function ensureCleanCaptureStyle() {
-    if (document.getElementById('dub-clean-capture-style')) return;
-    const style = document.createElement('style');
-    style.id = 'dub-clean-capture-style';
-    style.textContent = `
-      html.dub-clean-capture .ytp-chrome-top,
-      html.dub-clean-capture .ytp-chrome-bottom,
-      html.dub-clean-capture .ytp-gradient-top,
-      html.dub-clean-capture .ytp-gradient-bottom,
-      html.dub-clean-capture .ytp-bezel,
-      html.dub-clean-capture .ytp-bezel-text-wrapper,
-      html.dub-clean-capture .ytp-pause-overlay,
-      html.dub-clean-capture .ytp-ce-element,
-      html.dub-clean-capture .ytp-watermark,
-      html.dub-clean-capture .ytp-cards-button,
-      html.dub-clean-capture .ytp-cards-teaser,
-      html.dub-clean-capture .ytp-spinner,
-      html.dub-clean-capture .iv-branding,
-      html.dub-clean-capture.dub-hide-cc .ytp-caption-window-container {
-        opacity: 0 !important;
-        visibility: hidden !important;
-        pointer-events: none !important;
-      }
-    `;
-    (document.head || document.documentElement).appendChild(style);
-  }
-
-  function getCleanVideoRect() {
-    const v = getVideoEl();
-    if (!v) return null;
-    const r = v.getBoundingClientRect();
-    return {
-      left: r.left,
-      top: r.top,
-      width: r.width,
-      height: r.height,
-      vw: window.innerWidth,
-      vh: window.innerHeight
-    };
   }
 
   function hookVideoEvents() {
@@ -151,7 +114,6 @@
     const title = details.title || document.title.replace(' - YouTube', '');
     const author = details.author || '';
     const tracks = pr?.captions?.playerCaptionsTracklistRenderer?.captionTracks || [];
-
     const hasCCLink = !!document.querySelector('a[href*="creativecommons.org/licenses"]');
     const licenseStatus = hasCCLink ? 'cc' : 'standard';
 
@@ -185,6 +147,121 @@
     });
   }
 
+  async function startPureVideoExport(cfg) {
+    const v = getVideoEl();
+    if (!v) return notifySidePanel({ type: 'BRIDGE_EXPORT_ERROR', error: '유튜브 영상 요소를 찾을 수 없습니다.' });
+
+    try {
+      exportSubText = cfg.initialSub || '';
+      const vw = v.videoWidth || 1280;
+      const vh = v.videoHeight || 720;
+      const isVertical = vh > vw;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = isVertical ? 720 : 1280;
+      canvas.height = isVertical ? 1280 : 720;
+      const ctx2d = canvas.getContext('2d');
+
+      // Test canvas access (fails only on DRM-protected paid movies)
+      try {
+        ctx2d.drawImage(v, 0, 0, 10, 10);
+        canvas.toDataURL();
+      } catch (secErr) {
+        throw new Error('DRM 보호 영상이라 직접 추출할 수 없습니다.');
+      }
+
+      exportAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const mixDest = exportAudioCtx.createMediaStreamDestination();
+
+      let takeBuffer = null;
+      if (cfg.takeDataUrl) {
+        const arr = await (await fetch(cfg.takeDataUrl)).arrayBuffer();
+        takeBuffer = await exportAudioCtx.decodeAudioData(arr);
+      }
+
+      const outStream = new MediaStream([
+        ...canvas.captureStream(30).getVideoTracks(),
+        ...mixDest.stream.getAudioTracks()
+      ]);
+
+      const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+        ? 'video/webm;codecs=vp9,opus'
+        : 'video/webm';
+
+      exportChunks = [];
+      exportRecorder = new MediaRecorder(outStream, { mimeType: mime });
+      exportRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) exportChunks.push(ev.data); };
+      exportRecorder.onstop = () => {
+        const blob = new Blob(exportChunks, { type: mime });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `dubbed-pure-${Date.now()}.webm`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        cleanupPureExport(v);
+        notifySidePanel({ type: 'BRIDGE_EXPORT_DONE' });
+      };
+
+      v.muted = true;
+      v.currentTime = Math.max(0, Number(cfg.startTime) || 0);
+      await v.play().catch(() => {});
+      await new Promise((r) => setTimeout(r, 300));
+
+      if (takeBuffer) {
+        const src = exportAudioCtx.createBufferSource();
+        src.buffer = takeBuffer;
+        const g = exportAudioCtx.createGain();
+        g.gain.value = cfg.volume ?? 1;
+        src.connect(g).connect(mixDest);
+        g.connect(exportAudioCtx.destination);
+        exportTakeSource = src;
+        const delaySec = (cfg.offsetMs || 0) / 1000;
+        if (delaySec >= 0) src.start(exportAudioCtx.currentTime + delaySec, 0);
+        else src.start(exportAudioCtx.currentTime, -delaySec);
+      }
+
+      const draw = () => {
+        if (!exportRecorder || exportRecorder.state === 'inactive') return;
+        ctx2d.fillStyle = '#000';
+        ctx2d.fillRect(0, 0, canvas.width, canvas.height);
+
+        if (v.readyState >= 2 && v.videoWidth > 0) {
+          const scale = Math.min(canvas.width / v.videoWidth, canvas.height / v.videoHeight);
+          const dw = v.videoWidth * scale;
+          const dh = v.videoHeight * scale;
+          ctx2d.drawImage(v, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
+        }
+
+        if (cfg.burnSub && exportSubText) {
+          ctx2d.font = 'bold 34px sans-serif';
+          const tw = Math.min(canvas.width - 80, ctx2d.measureText(exportSubText).width + 44);
+          ctx2d.fillStyle = 'rgba(0,0,0,0.75)';
+          ctx2d.fillRect((canvas.width - tw) / 2, canvas.height - 96, tw, 54);
+          ctx2d.fillStyle = '#fff';
+          ctx2d.textAlign = 'center';
+          ctx2d.textBaseline = 'middle';
+          ctx2d.fillText(exportSubText, canvas.width / 2, canvas.height - 69, canvas.width - 100);
+        }
+        exportRaf = requestAnimationFrame(draw);
+      };
+
+      exportRecorder.start(250);
+      draw();
+      notifySidePanel({ type: 'BRIDGE_EXPORT_STARTED' });
+    } catch (err) {
+      cleanupPureExport(v);
+      notifySidePanel({ type: 'BRIDGE_EXPORT_ERROR', error: err.message });
+    }
+  }
+
+  function cleanupPureExport(v) {
+    cancelAnimationFrame(exportRaf);
+    if (v) v.pause();
+    if (exportTakeSource) { try { exportTakeSource.stop(); } catch {} exportTakeSource = null; }
+    if (exportAudioCtx) { exportAudioCtx.close(); exportAudioCtx = null; }
+  }
+
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     const v = getVideoEl();
     if (msg?.type === 'BRIDGE_PING') {
@@ -194,21 +271,18 @@
       return true;
     }
 
-    if (msg?.type === 'SET_CLEAN_CAPTURE') {
-      ensureCleanCaptureStyle();
-      if (msg.enabled) {
-        window.scrollTo({ top: 0, behavior: 'instant' });
-        document.documentElement.classList.add('dub-clean-capture');
-        document.documentElement.classList.toggle('dub-hide-cc', !!msg.hideCC);
-      } else {
-        document.documentElement.classList.remove('dub-clean-capture', 'dub-hide-cc');
-      }
-      sendResponse({ ok: true, rect: getCleanVideoRect() });
+    if (msg?.type === 'CONTENT_EXPORT_SUB_TEXT') {
+      exportSubText = msg.text || '';
+      return;
+    }
+    if (msg?.type === 'CONTENT_EXPORT_START') {
+      startPureVideoExport(msg);
+      sendResponse({ ok: true });
       return true;
     }
-
-    if (msg?.type === 'GET_VIDEO_RECT') {
-      sendResponse({ rect: getCleanVideoRect() });
+    if (msg?.type === 'CONTENT_EXPORT_STOP') {
+      if (exportRecorder && exportRecorder.state !== 'inactive') exportRecorder.stop();
+      sendResponse({ ok: true });
       return true;
     }
 

@@ -1,14 +1,7 @@
 const DEFAULT_WEBAPP_URL = 'https://jawsbar81.github.io/dubbing-studio/';
 const frame = document.getElementById('app-frame');
 const urlInput = document.getElementById('webapp-url');
-
-let exportRecorder = null;
-let exportChunks = [];
-let exportStream = null;
-let exportRaf = null;
-let exportAudioCtx = null;
-let exportTakeSource = null;
-let exportActiveSub = '';
+let currentExportSub = '';
 
 function loadWebApp(url) {
   urlInput.value = url;
@@ -69,185 +62,30 @@ window.addEventListener('message', async (e) => {
       postToWebApp({ type: 'YT_TRACK_LOADED', subtitles: res.subtitles });
     }
   } else if (d.type === 'BRIDGE_EXPORT_SUB_TEXT') {
-    exportActiveSub = d.text || '';
+    currentExportSub = d.text || '';
+    sendToActiveYouTubeTab({ type: 'CONTENT_EXPORT_SUB_TEXT', text: currentExportSub });
   } else if (d.type === 'BRIDGE_EXPORT_START') {
-    startHybridExport(d);
-  } else if (d.type === 'BRIDGE_EXPORT_STOP') {
-    if (exportRecorder && exportRecorder.state !== 'inactive') {
-      exportRecorder.stop();
+    let takeDataUrl = null;
+    if (d.takeArrayBuffer) {
+      takeDataUrl = await new Promise((resolve) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(fr.result);
+        fr.readAsDataURL(new Blob([d.takeArrayBuffer], { type: 'audio/webm' }));
+      });
     }
+    const res = await sendToActiveYouTubeTab({
+      type: 'CONTENT_EXPORT_START',
+      takeDataUrl,
+      startTime: d.startTime,
+      offsetMs: d.offsetMs,
+      volume: d.volume,
+      burnSub: d.burnSub,
+      initialSub: currentExportSub
+    });
+    if (res?.error) {
+      postToWebApp({ type: 'BRIDGE_EXPORT_ERROR', error: res.error });
+    }
+  } else if (d.type === 'BRIDGE_EXPORT_STOP') {
+    sendToActiveYouTubeTab({ type: 'CONTENT_EXPORT_STOP' });
   }
 });
-
-async function startHybridExport(cfg) {
-  try {
-    const cleanRes = await sendToActiveYouTubeTab({
-      type: 'SET_CLEAN_CAPTURE',
-      enabled: true,
-      hideCC: true
-    });
-    let cropRect = cleanRes?.rect || null;
-
-    const res = await chrome.runtime.sendMessage({ type: 'GET_TAB_CAPTURE_STREAM_ID' });
-    let dispStream = null;
-    if (res?.streamId) {
-      dispStream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: {
-          mandatory: {
-            chromeMediaSource: 'tab',
-            chromeMediaSourceId: res.streamId
-          }
-        }
-      });
-    } else {
-      dispStream = await navigator.mediaDevices.getDisplayMedia({
-        video: true,
-        audio: false,
-        preferCurrentTab: true
-      });
-    }
-
-    exportStream = dispStream;
-    const vTrack = dispStream.getVideoTracks()[0];
-    if (vTrack) {
-      vTrack.onended = () => {
-        if (exportRecorder && exportRecorder.state !== 'inactive') {
-          exportRecorder.stop();
-        }
-      };
-    }
-
-    const vid = document.createElement('video');
-    vid.srcObject = dispStream;
-    vid.muted = true;
-    await vid.play();
-
-    const isVertical = cropRect && cropRect.height > cropRect.width;
-    const canvas = document.createElement('canvas');
-    canvas.width = isVertical ? 720 : 1280;
-    canvas.height = isVertical ? 1280 : 720;
-    const ctx2d = canvas.getContext('2d');
-
-    exportAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const mixDest = exportAudioCtx.createMediaStreamDestination();
-
-    let takeBuffer = null;
-    if (cfg.takeArrayBuffer) {
-      takeBuffer = await exportAudioCtx.decodeAudioData(cfg.takeArrayBuffer);
-    }
-
-    const outStream = new MediaStream([
-      ...canvas.captureStream(30).getVideoTracks(),
-      ...mixDest.stream.getAudioTracks()
-    ]);
-
-    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
-      ? 'video/webm;codecs=vp9,opus'
-      : 'video/webm';
-
-    exportChunks = [];
-    exportRecorder = new MediaRecorder(outStream, { mimeType: mime });
-    exportRecorder.ondataavailable = (ev) => {
-      if (ev.data.size > 0) exportChunks.push(ev.data);
-    };
-    exportRecorder.onstop = () => {
-      const blob = new Blob(exportChunks, { type: mime });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `dubbed-clean-${Date.now()}.webm`;
-      a.click();
-      cleanupHybridExport();
-      postToWebApp({ type: 'BRIDGE_EXPORT_DONE' });
-    };
-
-    await sendToActiveYouTubeTab({ type: 'YT_CMD', cmd: 'SET_MUTE', muted: true });
-    await sendToActiveYouTubeTab({ type: 'YT_CMD', cmd: 'SEEK', time: cfg.startTime || 0 });
-    await sendToActiveYouTubeTab({ type: 'YT_CMD', cmd: 'PLAY' });
-    await new Promise((r) => setTimeout(r, 350));
-
-    const rectRefresh = await sendToActiveYouTubeTab({ type: 'GET_VIDEO_RECT' });
-    if (rectRefresh?.rect && rectRefresh.rect.width > 0) {
-      cropRect = rectRefresh.rect;
-    }
-
-    if (takeBuffer) {
-      const src = exportAudioCtx.createBufferSource();
-      src.buffer = takeBuffer;
-      const g = exportAudioCtx.createGain();
-      g.gain.value = cfg.volume ?? 1;
-      src.connect(g).connect(mixDest);
-      g.connect(exportAudioCtx.destination);
-      exportTakeSource = src;
-      const delaySec = (cfg.offsetMs || 0) / 1000;
-      if (delaySec >= 0) src.start(exportAudioCtx.currentTime + delaySec, 0);
-      else src.start(exportAudioCtx.currentTime, -delaySec);
-    }
-
-    const draw = () => {
-      if (!exportRecorder || exportRecorder.state === 'inactive') return;
-      ctx2d.fillStyle = '#000';
-      ctx2d.fillRect(0, 0, canvas.width, canvas.height);
-
-      if (vid.readyState >= 2 && vid.videoWidth > 0) {
-        if (cropRect && cropRect.width > 0 && cropRect.vw > 0) {
-          const sx = vid.videoWidth / cropRect.vw;
-          const sy = vid.videoHeight / cropRect.vh;
-          const srcX = Math.max(0, cropRect.left * sx);
-          const srcY = Math.max(0, cropRect.top * sy);
-          const srcW = Math.min(vid.videoWidth - srcX, cropRect.width * sx);
-          const srcH = Math.min(vid.videoHeight - srcY, cropRect.height * sy);
-
-          const scale = Math.min(canvas.width / srcW, canvas.height / srcH);
-          const dstW = srcW * scale;
-          const dstH = srcH * scale;
-          const dstX = (canvas.width - dstW) / 2;
-          const dstY = (canvas.height - dstH) / 2;
-
-          if (srcW > 0 && srcH > 0) {
-            ctx2d.drawImage(vid, srcX, srcY, srcW, srcH, dstX, dstY, dstW, dstH);
-          }
-        } else {
-          ctx2d.drawImage(vid, 0, 0, canvas.width, canvas.height);
-        }
-      }
-
-      if (cfg.burnSub && exportActiveSub) {
-        ctx2d.font = 'bold 34px sans-serif';
-        const tw = Math.min(canvas.width - 80, ctx2d.measureText(exportActiveSub).width + 44);
-        ctx2d.fillStyle = 'rgba(0,0,0,0.75)';
-        ctx2d.fillRect((canvas.width - tw) / 2, canvas.height - 96, tw, 54);
-        ctx2d.fillStyle = '#fff';
-        ctx2d.textAlign = 'center';
-        ctx2d.textBaseline = 'middle';
-        ctx2d.fillText(exportActiveSub, canvas.width / 2, canvas.height - 69, canvas.width - 100);
-      }
-      exportRaf = requestAnimationFrame(draw);
-    };
-
-    exportRecorder.start(250);
-    draw();
-    postToWebApp({ type: 'BRIDGE_EXPORT_STARTED' });
-  } catch (err) {
-    cleanupHybridExport();
-    postToWebApp({ type: 'BRIDGE_EXPORT_ERROR', error: err.message });
-  }
-}
-
-function cleanupHybridExport() {
-  cancelAnimationFrame(exportRaf);
-  sendToActiveYouTubeTab({ type: 'YT_CMD', cmd: 'PAUSE' });
-  sendToActiveYouTubeTab({ type: 'SET_CLEAN_CAPTURE', enabled: false });
-  if (exportTakeSource) {
-    try { exportTakeSource.stop(); } catch {}
-    exportTakeSource = null;
-  }
-  if (exportStream) {
-    exportStream.getTracks().forEach((t) => t.stop());
-    exportStream = null;
-  }
-  if (exportAudioCtx) {
-    exportAudioCtx.close();
-    exportAudioCtx = null;
-  }
-}
