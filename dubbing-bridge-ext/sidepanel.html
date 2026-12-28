@@ -11,22 +11,24 @@
     }
     .bridge-bar input {
       flex: 1; background: #0d0f14; border: 1px solid #2a3244; color: #e2e8f0;
-      border-radius: 6px; padding: 4px 8px; font-size: 11px;
+      border-radius: 6px; padding: 4px 8px; font-size: 11px; min-width: 0;
     }
     .bridge-bar button {
       background: #6366f1; color: #fff; border: none; border-radius: 6px;
-      padding: 5px 9px; font-size: 11px; font-weight: 600; cursor: pointer;
+      padding: 5px 8px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
     }
+    .bridge-bar button.mic-btn { background: #0f766e; }
     iframe { flex: 1; width: 100%; border: 0; }
   </style>
 </head>
 <body>
   <div class="bridge-bar">
-    <span>🌐 웹앱:</span>
-    <input type="text" id="webapp-url" placeholder="https://본인아이디.github.io/저장소이름/" />
+    <span>🌐</span>
+    <input type="text" id="webapp-url" placeholder="https://jawsbar81.github.io/dubbing-studio/" />
     <button id="btn-save-url">연결</button>
+    <button id="btn-mic-setup" class="mic-btn" title="사이드 패널에서 마이크가 안 될 때 클릭">🎤 마이크 허용</button>
   </div>
-  <iframe id="app-frame" allow="microphone; autoplay; display-capture"></iframe>
+  <iframe id="app-frame" allow="microphone *; autoplay *; display-capture *"></iframe>
   <script src="sidepanel.js"></script>
 </body>
 </html>

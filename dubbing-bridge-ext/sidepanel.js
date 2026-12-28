@@ -26,6 +26,10 @@ document.getElementById('btn-save-url').addEventListener('click', () => {
   chrome.storage.local.set({ webappUrl: u }, () => loadWebApp(u));
 });
 
+document.getElementById('btn-mic-setup').addEventListener('click', () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL('mic-setup.html') });
+});
+
 async function sendToActiveYouTubeTab(msg) {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab || !tab.url?.includes('youtube.com')) {
@@ -77,7 +81,6 @@ window.addEventListener('message', async (e) => {
 
 async function startHybridExport(cfg) {
   try {
-    // 1. Hide all YouTube UI overlays and get pure <video> bounds
     const cleanRes = await sendToActiveYouTubeTab({
       type: 'SET_CLEAN_CAPTURE',
       enabled: true,
@@ -85,7 +88,6 @@ async function startHybridExport(cfg) {
     });
     let cropRect = cleanRes?.rect || null;
 
-    // 2. Capture active YouTube tab silently via tabCapture
     const res = await chrome.runtime.sendMessage({ type: 'GET_TAB_CAPTURE_STREAM_ID' });
     let dispStream = null;
     if (res?.streamId) {
@@ -121,7 +123,6 @@ async function startHybridExport(cfg) {
     vid.muted = true;
     await vid.play();
 
-    // Match vertical (Shorts) or horizontal (16:9) aspect ratio
     const isVertical = cropRect && cropRect.height > cropRect.width;
     const canvas = document.createElement('canvas');
     canvas.width = isVertical ? 720 : 1280;
@@ -160,13 +161,11 @@ async function startHybridExport(cfg) {
       postToWebApp({ type: 'BRIDGE_EXPORT_DONE' });
     };
 
-    // 3. Mute YouTube, seek to take start, and start playback
     await sendToActiveYouTubeTab({ type: 'YT_CMD', cmd: 'SET_MUTE', muted: true });
     await sendToActiveYouTubeTab({ type: 'YT_CMD', cmd: 'SEEK', time: cfg.startTime || 0 });
     await sendToActiveYouTubeTab({ type: 'YT_CMD', cmd: 'PLAY' });
     await new Promise((r) => setTimeout(r, 350));
 
-    // Refresh video rect once playback settles
     const rectRefresh = await sendToActiveYouTubeTab({ type: 'GET_VIDEO_RECT' });
     if (rectRefresh?.rect && rectRefresh.rect.width > 0) {
       cropRect = rectRefresh.rect;
@@ -199,7 +198,6 @@ async function startHybridExport(cfg) {
           const srcW = Math.min(vid.videoWidth - srcX, cropRect.width * sx);
           const srcH = Math.min(vid.videoHeight - srcY, cropRect.height * sy);
 
-          // Fit cleanly preserving aspect ratio
           const scale = Math.min(canvas.width / srcW, canvas.height / srcH);
           const dstW = srcW * scale;
           const dstH = srcH * scale;
