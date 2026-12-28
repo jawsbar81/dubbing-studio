@@ -21,6 +21,47 @@
     chrome.runtime.sendMessage({ source: 'YT_CONTENT', ...payload }).catch(() => {});
   }
 
+  function ensureCleanCaptureStyle() {
+    if (document.getElementById('dub-clean-capture-style')) return;
+    const style = document.createElement('style');
+    style.id = 'dub-clean-capture-style';
+    style.textContent = `
+      html.dub-clean-capture .ytp-chrome-top,
+      html.dub-clean-capture .ytp-chrome-bottom,
+      html.dub-clean-capture .ytp-gradient-top,
+      html.dub-clean-capture .ytp-gradient-bottom,
+      html.dub-clean-capture .ytp-bezel,
+      html.dub-clean-capture .ytp-bezel-text-wrapper,
+      html.dub-clean-capture .ytp-pause-overlay,
+      html.dub-clean-capture .ytp-ce-element,
+      html.dub-clean-capture .ytp-watermark,
+      html.dub-clean-capture .ytp-cards-button,
+      html.dub-clean-capture .ytp-cards-teaser,
+      html.dub-clean-capture .ytp-spinner,
+      html.dub-clean-capture .iv-branding,
+      html.dub-clean-capture.dub-hide-cc .ytp-caption-window-container {
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  function getCleanVideoRect() {
+    const v = getVideoEl();
+    if (!v) return null;
+    const r = v.getBoundingClientRect();
+    return {
+      left: r.left,
+      top: r.top,
+      width: r.width,
+      height: r.height,
+      vw: window.innerWidth,
+      vh: window.innerHeight
+    };
+  }
+
   function hookVideoEvents() {
     const v = getVideoEl();
     if (!v || v === hookedVideo) return;
@@ -82,8 +123,7 @@
   function parsePlayerResponseFromScripts() {
     for (const sc of document.scripts) {
       const txt = sc.textContent || '';
-      const idx = txt.indexOf('ytInitialPlayerResponse');
-      if (idx === -1) continue;
+      if (!txt.includes('ytInitialPlayerResponse')) continue;
       const m = txt.match(/var\s+ytInitialPlayerResponse\s*=\s*(\{.+?\});/s);
       if (m) {
         try { return JSON.parse(m[1]); } catch {}
@@ -112,11 +152,9 @@
     const author = details.author || '';
     const tracks = pr?.captions?.playerCaptionsTracklistRenderer?.captionTracks || [];
 
-    // Check Creative Commons license in page DOM or metadata
     const hasCCLink = !!document.querySelector('a[href*="creativecommons.org/licenses"]');
     const licenseStatus = hasCCLink ? 'cc' : 'standard';
 
-    // Load first Korean or first available subtitle track automatically
     let subtitles = [];
     let selectedTrackName = '';
     if (tracks.length) {
@@ -155,6 +193,25 @@
       sendResponse({ ok: true, videoId: getVideoIdFromUrl() });
       return true;
     }
+
+    if (msg?.type === 'SET_CLEAN_CAPTURE') {
+      ensureCleanCaptureStyle();
+      if (msg.enabled) {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        document.documentElement.classList.add('dub-clean-capture');
+        document.documentElement.classList.toggle('dub-hide-cc', !!msg.hideCC);
+      } else {
+        document.documentElement.classList.remove('dub-clean-capture', 'dub-hide-cc');
+      }
+      sendResponse({ ok: true, rect: getCleanVideoRect() });
+      return true;
+    }
+
+    if (msg?.type === 'GET_VIDEO_RECT') {
+      sendResponse({ rect: getCleanVideoRect() });
+      return true;
+    }
+
     if (!v) return sendResponse({ error: '유튜브 영상 요소를 찾을 수 없습니다.' });
 
     if (msg.type === 'YT_CMD') {

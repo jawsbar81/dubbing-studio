@@ -49,7 +49,6 @@ chrome.runtime.onMessage.addListener((msg) => {
   }
 });
 
-// Automatically re-sync when switching between tabs
 chrome.tabs.onActivated.addListener(() => {
   setTimeout(pingCurrentYouTubeTab, 200);
 });
@@ -78,6 +77,15 @@ window.addEventListener('message', async (e) => {
 
 async function startHybridExport(cfg) {
   try {
+    // 1. Hide all YouTube UI overlays and get pure <video> bounds
+    const cleanRes = await sendToActiveYouTubeTab({
+      type: 'SET_CLEAN_CAPTURE',
+      enabled: true,
+      hideCC: true
+    });
+    let cropRect = cleanRes?.rect || null;
+
+    // 2. Capture active YouTube tab silently via tabCapture
     const res = await chrome.runtime.sendMessage({ type: 'GET_TAB_CAPTURE_STREAM_ID' });
     let dispStream = null;
     if (res?.streamId) {
@@ -113,9 +121,11 @@ async function startHybridExport(cfg) {
     vid.muted = true;
     await vid.play();
 
+    // Match vertical (Shorts) or horizontal (16:9) aspect ratio
+    const isVertical = cropRect && cropRect.height > cropRect.width;
     const canvas = document.createElement('canvas');
-    canvas.width = 1280;
-    canvas.height = 720;
+    canvas.width = isVertical ? 720 : 1280;
+    canvas.height = isVertical ? 1280 : 720;
     const ctx2d = canvas.getContext('2d');
 
     exportAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -144,16 +154,23 @@ async function startHybridExport(cfg) {
       const blob = new Blob(exportChunks, { type: mime });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `dubbed-only-${Date.now()}.webm`;
+      a.download = `dubbed-clean-${Date.now()}.webm`;
       a.click();
       cleanupHybridExport();
       postToWebApp({ type: 'BRIDGE_EXPORT_DONE' });
     };
 
+    // 3. Mute YouTube, seek to take start, and start playback
     await sendToActiveYouTubeTab({ type: 'YT_CMD', cmd: 'SET_MUTE', muted: true });
     await sendToActiveYouTubeTab({ type: 'YT_CMD', cmd: 'SEEK', time: cfg.startTime || 0 });
     await sendToActiveYouTubeTab({ type: 'YT_CMD', cmd: 'PLAY' });
-    await new Promise((r) => setTimeout(r, 400));
+    await new Promise((r) => setTimeout(r, 350));
+
+    // Refresh video rect once playback settles
+    const rectRefresh = await sendToActiveYouTubeTab({ type: 'GET_VIDEO_RECT' });
+    if (rectRefresh?.rect && rectRefresh.rect.width > 0) {
+      cropRect = rectRefresh.rect;
+    }
 
     if (takeBuffer) {
       const src = exportAudioCtx.createBufferSource();
@@ -172,18 +189,40 @@ async function startHybridExport(cfg) {
       if (!exportRecorder || exportRecorder.state === 'inactive') return;
       ctx2d.fillStyle = '#000';
       ctx2d.fillRect(0, 0, canvas.width, canvas.height);
-      if (vid.readyState >= 2) {
-        ctx2d.drawImage(vid, 0, 0, canvas.width, canvas.height);
+
+      if (vid.readyState >= 2 && vid.videoWidth > 0) {
+        if (cropRect && cropRect.width > 0 && cropRect.vw > 0) {
+          const sx = vid.videoWidth / cropRect.vw;
+          const sy = vid.videoHeight / cropRect.vh;
+          const srcX = Math.max(0, cropRect.left * sx);
+          const srcY = Math.max(0, cropRect.top * sy);
+          const srcW = Math.min(vid.videoWidth - srcX, cropRect.width * sx);
+          const srcH = Math.min(vid.videoHeight - srcY, cropRect.height * sy);
+
+          // Fit cleanly preserving aspect ratio
+          const scale = Math.min(canvas.width / srcW, canvas.height / srcH);
+          const dstW = srcW * scale;
+          const dstH = srcH * scale;
+          const dstX = (canvas.width - dstW) / 2;
+          const dstY = (canvas.height - dstH) / 2;
+
+          if (srcW > 0 && srcH > 0) {
+            ctx2d.drawImage(vid, srcX, srcY, srcW, srcH, dstX, dstY, dstW, dstH);
+          }
+        } else {
+          ctx2d.drawImage(vid, 0, 0, canvas.width, canvas.height);
+        }
       }
+
       if (cfg.burnSub && exportActiveSub) {
         ctx2d.font = 'bold 34px sans-serif';
-        const tw = Math.min(canvas.width - 100, ctx2d.measureText(exportActiveSub).width + 44);
+        const tw = Math.min(canvas.width - 80, ctx2d.measureText(exportActiveSub).width + 44);
         ctx2d.fillStyle = 'rgba(0,0,0,0.75)';
         ctx2d.fillRect((canvas.width - tw) / 2, canvas.height - 96, tw, 54);
         ctx2d.fillStyle = '#fff';
         ctx2d.textAlign = 'center';
         ctx2d.textBaseline = 'middle';
-        ctx2d.fillText(exportActiveSub, canvas.width / 2, canvas.height - 69, canvas.width - 120);
+        ctx2d.fillText(exportActiveSub, canvas.width / 2, canvas.height - 69, canvas.width - 100);
       }
       exportRaf = requestAnimationFrame(draw);
     };
@@ -200,6 +239,7 @@ async function startHybridExport(cfg) {
 function cleanupHybridExport() {
   cancelAnimationFrame(exportRaf);
   sendToActiveYouTubeTab({ type: 'YT_CMD', cmd: 'PAUSE' });
+  sendToActiveYouTubeTab({ type: 'SET_CLEAN_CAPTURE', enabled: false });
   if (exportTakeSource) {
     try { exportTakeSource.stop(); } catch {}
     exportTakeSource = null;
