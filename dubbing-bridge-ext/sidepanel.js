@@ -33,52 +33,33 @@ chrome.storage.local.get(['webappUrl'], (res) => {
   }
 });
 
-// Open YouTube home, direct video URL, or search query in the main active tab
 async function openYouTubeInMainTab() {
   const raw = ytNavInput.value.trim();
   let targetUrl = 'https://www.youtube.com';
-
   if (raw) {
-    if (/^[a-zA-Z0-9_-]{11}$/.test(raw)) {
-      targetUrl = `https://www.youtube.com/watch?v=${raw}`;
-    } else if (/^https?:\/\//i.test(raw) || isYouTubeUrl(raw)) {
-      targetUrl = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
-    } else {
-      targetUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(raw)}`;
-    }
+    if (/^[a-zA-Z0-9_-]{11}$/.test(raw)) targetUrl = `https://www.youtube.com/watch?v=${raw}`;
+    else if (/^https?:\/\//i.test(raw) || isYouTubeUrl(raw)) targetUrl = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+    else targetUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(raw)}`;
   }
-
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (tab?.id) await chrome.tabs.update(tab.id, { url: targetUrl });
   else await chrome.tabs.create({ url: targetUrl });
 }
 
 document.getElementById('btn-go-yt').addEventListener('click', openYouTubeInMainTab);
-ytNavInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') openYouTubeInMainTab();
-});
-
-document.getElementById('btn-toggle-settings').addEventListener('click', () => {
-  settingsBar.classList.toggle('open');
-});
-
+ytNavInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') openYouTubeInMainTab(); });
+document.getElementById('btn-toggle-settings').addEventListener('click', () => settingsBar.classList.toggle('open'));
 document.getElementById('btn-save-url').addEventListener('click', () => {
   const u = normalizeUrl(urlInput.value);
-  chrome.storage.local.set({ webappUrl: u }, () => {
-    loadWebApp(u, true);
-    settingsBar.classList.remove('open');
-  });
+  chrome.storage.local.set({ webappUrl: u }, () => { loadWebApp(u, true); settingsBar.classList.remove('open'); });
 });
-
 document.getElementById('btn-mic-setup').addEventListener('click', () => {
   chrome.tabs.create({ url: chrome.runtime.getURL('mic-setup.html') });
 });
 
 async function sendToActiveYouTubeTab(msg) {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab || !tab.url?.includes('youtube.com')) {
-    return { error: '현재 탭이 유튜브가 아닙니다.' };
-  }
+  if (!tab || !tab.url?.includes('youtube.com')) return { error: '현재 탭이 유튜브가 아닙니다.' };
   return chrome.tabs.sendMessage(tab.id, msg).catch((e) => ({ error: e.message }));
 }
 
@@ -92,14 +73,9 @@ async function pingCurrentYouTubeTab() {
 }
 
 chrome.runtime.onMessage.addListener((msg) => {
-  if (msg?.source === 'YT_CONTENT') {
-    postToWebApp(msg);
-  }
+  if (msg?.source === 'YT_CONTENT') postToWebApp(msg);
 });
-
-chrome.tabs.onActivated.addListener(() => {
-  setTimeout(pingCurrentYouTubeTab, 200);
-});
+chrome.tabs.onActivated.addListener(() => { setTimeout(pingCurrentYouTubeTab, 200); });
 
 window.addEventListener('message', async (e) => {
   const d = e.data;
@@ -131,11 +107,11 @@ window.addEventListener('message', async (e) => {
       offsetMs: d.offsetMs,
       volume: d.volume,
       burnSub: d.burnSub,
+      includeMR: d.includeMR,
+      mrVolume: d.mrVolume,
       initialSub: currentExportSub
     });
-    if (res?.error) {
-      postToWebApp({ type: 'BRIDGE_EXPORT_ERROR', error: res.error });
-    }
+    if (res?.error) postToWebApp({ type: 'BRIDGE_EXPORT_ERROR', error: res.error });
   } else if (d.type === 'BRIDGE_EXPORT_STOP') {
     sendToActiveYouTubeTab({ type: 'CONTENT_EXPORT_STOP' });
   }

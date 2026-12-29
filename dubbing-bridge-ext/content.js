@@ -61,10 +61,8 @@
       vocalOutGain = audioCtx.createGain();
       vocalSpeakerGain = audioCtx.createGain();
 
-      // 1) Normal bypass path
       mediaSource.connect(normalGain).connect(masterGain);
 
-      // 2) Bass preservation path (<150Hz LR4)
       const lp1 = audioCtx.createBiquadFilter();
       lp1.type = 'lowpass'; lp1.frequency.value = 150; lp1.Q.value = 0.7071;
       const lp2 = audioCtx.createBiquadFilter();
@@ -73,7 +71,6 @@
       bassGain.gain.value = 0.9;
       mediaSource.connect(lp1).connect(lp2).connect(bassGain).connect(vocalOutGain);
 
-      // 3) Mid-Side Vocal Cancellation path (>150Hz L-R + formant dip)
       const splitter = audioCtx.createChannelSplitter(2);
       const merger = audioCtx.createChannelMerger(2);
       const invR = audioCtx.createGain();
@@ -99,7 +96,6 @@
 
       merger.connect(hp1).connect(hp2).connect(vocalDip).connect(sideBoost).connect(vocalOutGain);
 
-      // vocalOutGain always carries the clean MR signal (used for both speaker monitoring & export!)
       vocalOutGain.connect(vocalSpeakerGain).connect(masterGain);
       masterGain.connect(audioCtx.destination);
       updateVocalRouting();
@@ -210,7 +206,6 @@
       const shouldMixMR = (cfg.includeMR !== undefined) ? !!cfg.includeMR : vocalCancelOn;
 
       if (shouldMixMR && graphReady && vocalOutGain) {
-        // Route ONLY the vocal-canceled MR signal into export & speakers (block raw normalGain)
         normalGain.gain.value = 0;
         vocalSpeakerGain.gain.value = 1;
         v.muted = false;
@@ -263,6 +258,7 @@
         takeExportGain = audioCtx.createGain();
         takeExportGain.gain.value = cfg.volume ?? 1;
         src.connect(takeExportGain).connect(exportMixDest);
+        // Play once cleanly to speaker for monitoring (index.html syncTakeAudio is suppressed during export)
         takeExportGain.connect(audioCtx.destination);
         exportTakeSource = src;
         const delaySec = (cfg.offsetMs || 0) / 1000;
