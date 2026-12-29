@@ -1,12 +1,15 @@
 (() => {
-  let audioCtx = null, mediaSource = null, masterGain = null, normalGain = null, vocalGain = null;
+  let audioCtx = null, mediaSource = null, masterGain = null;
+  let normalGain = null, vocalOutGain = null, vocalSpeakerGain = null;
   let vocalCancelOn = false;
   let hookedVideo = null;
   let lastExtractedVideoId = null;
 
-  // Direct pure-video export state
+  let isExporting = false;
   let exportRecorder = null, exportChunks = [], exportRaf = null;
-  let exportAudioCtx = null, exportTakeSource = null, exportSubText = '';
+  let exportMixDest = null, exportTakeSource = null;
+  let mrExportGain = null, takeExportGain = null;
+  let exportSubText = '';
 
   function getVideoEl() {
     return document.querySelector('video.html5-main-video') || document.querySelector('video');
@@ -47,6 +50,7 @@
     emitState();
   }
 
+  // Band-split Mid-Side Vocal Canceler (<150Hz bass kept + >150Hz L-R + formant dip)
   function ensureVocalGraph(v) {
     if (mediaSource) return true;
     try {
@@ -54,21 +58,49 @@
       mediaSource = audioCtx.createMediaElementSource(v);
       masterGain = audioCtx.createGain();
       normalGain = audioCtx.createGain();
-      vocalGain = audioCtx.createGain();
+      vocalOutGain = audioCtx.createGain();
+      vocalSpeakerGain = audioCtx.createGain();
 
+      // 1) Normal bypass path
+      mediaSource.connect(normalGain).connect(masterGain);
+
+      // 2) Bass preservation path (<150Hz LR4)
+      const lp1 = audioCtx.createBiquadFilter();
+      lp1.type = 'lowpass'; lp1.frequency.value = 150; lp1.Q.value = 0.7071;
+      const lp2 = audioCtx.createBiquadFilter();
+      lp2.type = 'lowpass'; lp2.frequency.value = 150; lp2.Q.value = 0.7071;
+      const bassGain = audioCtx.createGain();
+      bassGain.gain.value = 0.9;
+      mediaSource.connect(lp1).connect(lp2).connect(bassGain).connect(vocalOutGain);
+
+      // 3) Mid-Side Vocal Cancellation path (>150Hz L-R + formant dip)
       const splitter = audioCtx.createChannelSplitter(2);
       const merger = audioCtx.createChannelMerger(2);
       const invR = audioCtx.createGain();
       invR.gain.value = -1;
 
-      mediaSource.connect(normalGain).connect(masterGain);
+      const hp1 = audioCtx.createBiquadFilter();
+      hp1.type = 'highpass'; hp1.frequency.value = 150; hp1.Q.value = 0.7071;
+      const hp2 = audioCtx.createBiquadFilter();
+      hp2.type = 'highpass'; hp2.frequency.value = 150; hp2.Q.value = 0.7071;
+
+      const vocalDip = audioCtx.createBiquadFilter();
+      vocalDip.type = 'peaking'; vocalDip.frequency.value = 2200; vocalDip.Q.value = 0.9; vocalDip.gain.value = -4.5;
+
+      const sideBoost = audioCtx.createGain();
+      sideBoost.gain.value = 1.15;
+
       mediaSource.connect(splitter);
       splitter.connect(merger, 0, 0);
       splitter.connect(invR, 1);
       invR.connect(merger, 0, 0);
       splitter.connect(merger, 0, 1);
       invR.connect(merger, 0, 1);
-      merger.connect(vocalGain).connect(masterGain);
+
+      merger.connect(hp1).connect(hp2).connect(vocalDip).connect(sideBoost).connect(vocalOutGain);
+
+      // vocalOutGain always carries the clean MR signal (used for both speaker monitoring & export!)
+      vocalOutGain.connect(vocalSpeakerGain).connect(masterGain);
       masterGain.connect(audioCtx.destination);
       updateVocalRouting();
       return true;
@@ -78,9 +110,9 @@
   }
 
   function updateVocalRouting() {
-    if (!normalGain || !vocalGain) return;
+    if (!normalGain || !vocalSpeakerGain) return;
     normalGain.gain.value = vocalCancelOn ? 0 : 1;
-    vocalGain.gain.value = vocalCancelOn ? 1 : 0;
+    vocalSpeakerGain.gain.value = vocalCancelOn ? 1 : 0;
   }
 
   function parsePlayerResponseFromScripts() {
@@ -152,6 +184,7 @@
     if (!v) return notifySidePanel({ type: 'BRIDGE_EXPORT_ERROR', error: '유튜브 영상 요소를 찾을 수 없습니다.' });
 
     try {
+      isExporting = true;
       exportSubText = cfg.initialSub || '';
       const vw = v.videoWidth || 1280;
       const vh = v.videoHeight || 720;
@@ -162,7 +195,6 @@
       canvas.height = isVertical ? 1280 : 720;
       const ctx2d = canvas.getContext('2d');
 
-      // Test canvas access (fails only on DRM-protected paid movies)
       try {
         ctx2d.drawImage(v, 0, 0, 10, 10);
         canvas.toDataURL();
@@ -170,18 +202,36 @@
         throw new Error('DRM 보호 영상이라 직접 추출할 수 없습니다.');
       }
 
-      exportAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const mixDest = exportAudioCtx.createMediaStreamDestination();
+      const graphReady = ensureVocalGraph(v);
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+      exportMixDest = audioCtx.createMediaStreamDestination();
+      const shouldMixMR = (cfg.includeMR !== undefined) ? !!cfg.includeMR : vocalCancelOn;
+
+      if (shouldMixMR && graphReady && vocalOutGain) {
+        // Route ONLY the vocal-canceled MR signal into export & speakers (block raw normalGain)
+        normalGain.gain.value = 0;
+        vocalSpeakerGain.gain.value = 1;
+        v.muted = false;
+        v.volume = 1;
+
+        mrExportGain = audioCtx.createGain();
+        mrExportGain.gain.value = cfg.mrVolume ?? 0.85;
+        vocalOutGain.connect(mrExportGain).connect(exportMixDest);
+      } else {
+        v.muted = true;
+      }
 
       let takeBuffer = null;
       if (cfg.takeDataUrl) {
         const arr = await (await fetch(cfg.takeDataUrl)).arrayBuffer();
-        takeBuffer = await exportAudioCtx.decodeAudioData(arr);
+        takeBuffer = await audioCtx.decodeAudioData(arr);
       }
 
       const outStream = new MediaStream([
         ...canvas.captureStream(30).getVideoTracks(),
-        ...mixDest.stream.getAudioTracks()
+        ...exportMixDest.stream.getAudioTracks()
       ]);
 
       const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
@@ -203,22 +253,21 @@
         notifySidePanel({ type: 'BRIDGE_EXPORT_DONE' });
       };
 
-      v.muted = true;
       v.currentTime = Math.max(0, Number(cfg.startTime) || 0);
       await v.play().catch(() => {});
       await new Promise((r) => setTimeout(r, 300));
 
       if (takeBuffer) {
-        const src = exportAudioCtx.createBufferSource();
+        const src = audioCtx.createBufferSource();
         src.buffer = takeBuffer;
-        const g = exportAudioCtx.createGain();
-        g.gain.value = cfg.volume ?? 1;
-        src.connect(g).connect(mixDest);
-        g.connect(exportAudioCtx.destination);
+        takeExportGain = audioCtx.createGain();
+        takeExportGain.gain.value = cfg.volume ?? 1;
+        src.connect(takeExportGain).connect(exportMixDest);
+        takeExportGain.connect(audioCtx.destination);
         exportTakeSource = src;
         const delaySec = (cfg.offsetMs || 0) / 1000;
-        if (delaySec >= 0) src.start(exportAudioCtx.currentTime + delaySec, 0);
-        else src.start(exportAudioCtx.currentTime, -delaySec);
+        if (delaySec >= 0) src.start(audioCtx.currentTime + delaySec, 0);
+        else src.start(audioCtx.currentTime, -delaySec);
       }
 
       const draw = () => {
@@ -256,10 +305,14 @@
   }
 
   function cleanupPureExport(v) {
+    isExporting = false;
     cancelAnimationFrame(exportRaf);
     if (v) v.pause();
-    if (exportTakeSource) { try { exportTakeSource.stop(); } catch {} exportTakeSource = null; }
-    if (exportAudioCtx) { exportAudioCtx.close(); exportAudioCtx = null; }
+    if (exportTakeSource) { try { exportTakeSource.stop(); exportTakeSource.disconnect(); } catch {} exportTakeSource = null; }
+    if (mrExportGain) { try { mrExportGain.disconnect(); } catch {} mrExportGain = null; }
+    if (takeExportGain) { try { takeExportGain.disconnect(); } catch {} takeExportGain = null; }
+    exportMixDest = null;
+    updateVocalRouting();
   }
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
@@ -297,10 +350,14 @@
         case 'PAUSE': v.pause(); break;
         case 'SEEK': v.currentTime = Math.max(0, Number(msg.time) || 0); break;
         case 'SET_RATE': v.playbackRate = Number(msg.rate) || 1; break;
-        case 'SET_MUTE': v.muted = !!msg.muted; break;
+        case 'SET_MUTE':
+          if (!isExporting) v.muted = !!msg.muted;
+          break;
         case 'SET_VOLUME':
-          v.muted = (msg.volume === 0);
-          v.volume = Math.max(0, Math.min(1, (Number(msg.volume) || 0) / 100));
+          if (!isExporting) {
+            v.muted = (msg.volume === 0);
+            v.volume = Math.max(0, Math.min(1, (Number(msg.volume) || 0) / 100));
+          }
           break;
         case 'SET_VOCAL_CANCEL':
           vocalCancelOn = !!msg.enabled;
