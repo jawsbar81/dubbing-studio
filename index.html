@@ -466,14 +466,14 @@
           <div class="control-box">
             <strong>🧩 PC 확장 브릿지 설치 (선택 · 권장)</strong>
             <p style="font-size:0.8rem;color:var(--text-muted);">
-              크롬/엣지에서 확장 브릿지를 설치해 허락하시면 <b>자막·저작권 자동 추출, 보컬 캔슬러, 팝업 없는 영상 추출, 모든 유튜브 영상 지원</b>이 자동으로 활성화됩니다.
+              크롬/엣지에서 확장 브릿지를 설치해 허락하시면 <b>자막·저작권 자동 추출, 보컬 캔슬러, 순수 영상 추출, 모든 유튜브 영상 지원</b>이 활성화됩니다.
             </p>
             <button class="cyan-btn" id="btn-guide-open-ext">🧩 확장 프로그램 다운로드 &amp; 설치 안내</button>
           </div>
           <div class="control-box">
             <strong>🎬 더빙 영상 추출 안내</strong>
             <p style="font-size:0.8rem;color:var(--text-muted);">
-              추출 시 원본 유튜브 소리는 자동 음소거되며, <b>내 더빙 음원만</b> 영상과 합성되어 <code>.webm</code>으로 저장됩니다. (PC 브라우저 전용)
+              추출 시 원본 목소리는 차단되고, <b>내 더빙 음원</b>(+ 선택 시 보컬 제거된 배경음 MR)이 영상과 합성되어 <code>.webm</code>으로 저장됩니다.
             </p>
             <button class="success" id="btn-guide-open-export">🎬 더빙 영상 추출 열기</button>
           </div>
@@ -497,34 +497,30 @@
     <div class="help-tooltip-body" id="help-tooltip-body"></div>
   </div>
 
-  <!-- Modal: Extension Bridge Install & Permission Consent -->
+  <!-- Modal: Extension Bridge Install & Consent -->
   <div class="modal-backdrop" id="modal-ext">
     <div class="modal">
       <div class="panel-header" style="margin:0;">
         <div class="panel-title">🧩 유튜브 더빙 확장 브릿지 설치</div>
         <button id="btn-close-ext-modal" class="icon-btn">✕</button>
       </div>
-
       <div id="ext-modal-mobile-note" class="hint warn hidden">
         <b>📱 모바일 브라우저로 접속하셨습니다</b><br/>
-        스마트폰에서는 크롬 확장 프로그램 설치가 지원되지 않아 기본 웹앱 모드(유튜브 퍼가기 허용 영상·마이크 녹음·비포/애프터 비교)로 동작합니다. 전체 기능은 PC 크롬/엣지에서 이용하세요.
+        스마트폰에서는 크롬 확장 프로그램 설치가 지원되지 않아 기본 웹앱 모드로 동작합니다. 전체 기능은 PC 크롬/엣지에서 이용하세요.
       </div>
-
       <div id="ext-modal-body-uninstalled">
         <div class="hint" style="margin-bottom:10px;">
           <b>확장 브릿지를 설치하면 아래 작업을 앱이 자동으로(알아서) 처리합니다:</b><br/>
           • 열려 있는 유튜브 탭의 재생·루프·음소거·<b>보컬 캔슬러</b> 자동 제어<br/>
           • 유튜브 영상의 <b>자막 트랙 및 저작권(CC) 정보</b> 자동 읽기<br/>
-          • 영상 추출 시 현재 유튜브 탭 화면 자동 캡처 (외부 서버 전송 없음)
+          • 영상 추출 시 순수 영상 픽셀 추출 (외부 서버 전송 없음)
         </div>
-
         <div class="hint legal" style="margin-bottom:10px;">
           <label style="display:flex;align-items:flex-start;gap:7px;color:#fff;font-weight:600;cursor:pointer;">
             <input type="checkbox" id="chk-ext-permission-agree" style="margin-top:3px;" />
-            <span>확장 프로그램이 내 브라우저의 유튜브 탭을 자동으로 제어하고 자막·화면을 읽는 것에 동의(허락)합니다.</span>
+            <span>확장 프로그램이 내 브라우저의 유튜브 탭을 자동으로 제어하고 자막·영상을 처리하는 것에 동의(허락)합니다.</span>
           </label>
         </div>
-
         <div class="control-box">
           <strong>📦 설치 순서 (1분 완료)</strong>
           <ol style="font-size:0.81rem;color:var(--text-muted);padding-left:18px;display:flex;flex-direction:column;gap:5px;">
@@ -537,19 +533,17 @@
             <a href="./dubbing-bridge-ext.zip" download="dubbing-bridge-ext.zip" id="btn-download-ext-zip" class="file-btn success">⬇ 1. 확장 프로그램 (.zip)</a>
             <button id="btn-copy-ext-url" class="primary">📋 2. 설치 페이지 주소 복사</button>
           </div>
-          <div style="font-size:0.74rem;color:var(--text-muted);">* 브라우저 보안상 <code>chrome://extensions</code> 페이지는 웹에서 직접 열 수 없어 주소 복사로 안내합니다.</div>
+          <div style="font-size:0.74rem;color:var(--text-muted);">* 보안상 <code>chrome://extensions</code>는 웹에서 직접 열 수 없어 주소 복사로 안내합니다.</div>
         </div>
-
         <div class="btn-group" style="justify-content:space-between;margin-top:10px;">
           <button id="btn-skip-ext">설치 안 하고 웹앱만 쓰기</button>
           <button class="cyan-btn" id="btn-recheck-ext">🔄 3. 설치 확인 (새로고침)</button>
         </div>
       </div>
-
       <div id="ext-modal-body-installed" class="hidden">
         <div class="hint" style="border-left-color:var(--success);background:rgba(16,185,129,0.1);color:#a7f3d0;">
           <b>✅ 확장 브릿지가 이미 설치되어 있습니다!</b><br/>
-          유튜브 영상 페이지로 이동한 뒤 크롬 우측 상단 <b>확장 아이콘(🧩 → 더빙 스튜디오 브릿지)</b>을 클릭하면 사이드 패널이 열리며 알아서 자동 연동됩니다.
+          유튜브 영상 페이지로 이동한 뒤 크롬 우측 상단 <b>확장 아이콘(🧩 → 더빙 스튜디오 브릿지)</b>을 클릭하면 사이드 패널이 열리며 자동 연동됩니다.
         </div>
         <div class="btn-group" style="justify-content:flex-end;margin-top:10px;">
           <button id="btn-close-ext-done">닫기</button>
@@ -604,7 +598,7 @@
   <div class="modal-backdrop" id="modal-export">
     <div class="modal">
       <div class="panel-header" style="margin:0;">
-        <div class="panel-title">🎬 더빙된 영상만 추출</div>
+        <div class="panel-title">🎬 더빙 영상 추출</div>
         <button id="btn-close-export-modal" class="icon-btn">✕</button>
       </div>
       <div class="control-box">
@@ -616,16 +610,24 @@
         <div id="export-take-select-wrap"><select id="export-take-select" style="width:100%;"></select></div>
       </div>
       <div class="control-box">
-        <label style="font-size:0.84rem;font-weight:600;">2. 영상 옵션</label>
+        <label style="font-size:0.84rem;font-weight:600;">2. 오디오 &amp; 자막 옵션</label>
         <label style="font-size:0.83rem;display:flex;align-items:center;gap:6px;cursor:pointer;">
           <input type="checkbox" id="export-burn-sub" checked /> 대본 자막 영상에 입히기
         </label>
-        <div style="font-size:0.78rem;color:var(--text-muted);">
-          * 원본 영상 소리는 자동 음소거되며, <b>더빙된 음원만</b> 포함된 영상으로 추출됩니다.
+        <div id="export-mr-row" style="display:flex;flex-direction:column;gap:6px;padding-top:4px;border-top:1px solid var(--border);">
+          <label style="font-size:0.83rem;display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="export-include-mr" />
+            <span><b>보컬 제거된 배경음(MR)</b>도 함께 섞기</span>
+          </label>
+          <div style="display:flex;align-items:center;gap:8px;font-size:0.79rem;color:var(--text-muted);">
+            <span>MR 볼륨:</span>
+            <input type="range" id="export-mr-vol" min="10" max="100" value="85" style="flex:1;" />
+            <span id="export-mr-vol-label" style="min-width:34px;text-align:right;">85%</span>
+          </div>
         </div>
       </div>
       <div id="export-yt-instruction" class="hint">
-        <b>유튜브 추출 팁:</b> [추출 시작] 후 뜨는 창에서 반드시 <b>[현재 탭]</b>을 선택하세요. (브릿지 모드에서는 팝업 없이 바로 탭을 캡처합니다!)
+        <b>추출 안내:</b> 브릿지 모드에서는 팝업 없이 순수 영상 픽셀만 추출됩니다. (단독 웹앱에서는 [현재 탭] 공유 선택 필요)
       </div>
       <div class="hint legal">
         <b>⚠️ 저작권 주의:</b> <span id="export-cr-summary">원저작권자의 허락 없이 타인의 영상·음원을 추출하여 외부에 재업로드하거나 상업적으로 배포하면 저작권 침해에 해당할 수 있습니다.</span>
@@ -700,8 +702,8 @@
       '#btn-fwd-3': ['3초 앞으로', '현재 위치에서 3초 뒤로 건너뜁니다.'],
       '#playback-rate': ['재생 속도(배속)', '0.5x ~ 0.75x로 천천히 재생하며 대사를 연습해 보세요.'],
       '#btn-replay-original': ['원음 돌려보기', '구간 시작(또는 3초 전)으로 되감아 원음 모드로 바로 재생합니다.'],
-      '#btn-quick-rec': ['카운트다운 더빙 녹음', '3초 카운트다운 후 영상을 자동 재생하며 마이크 목소리를 녹음합니다.'],
-      '#btn-open-export': ['더빙된 영상만 추출', '원본 소리는 빼고 내 더빙 음원만 입힌 .webm 영상을 저장합니다.'],
+      '#btn-quick-rec': ['카운트다운 더빙 녹음', '3초 카운트다운 후 영상을 자동 재생하며 마이크 목소리를 녹음합니다. 녹음이 끝나면 마이크가 자동 해제됩니다.'],
+      '#btn-open-export': ['더빙 영상 추출', '내 더빙 음원(+ 선택 시 보컬 제거된 배경음 MR)이 입혀진 .webm 영상을 저장합니다.'],
       '[data-audiomode="dub"]': ['더빙만 보기', '원음은 끄고 내가 녹음한 더빙 음원만 듣습니다.'],
       '[data-audiomode="original"]': ['원음만 보기', '내 더빙은 끄고 원본 영상의 소리만 듣습니다.'],
       '[data-audiomode="mix"]': ['동시 믹스 비교', '원본과 내 더빙을 동시에 틀어 싱크를 비교합니다.'],
@@ -715,9 +717,9 @@
       '#btn-set-b': ['현재시간으로 B 지정', '현재 재생 위치를 끝점(B)으로 찍습니다.'],
       '#btn-jump-a': ['A로 이동', '시작점(A)으로 즉시 점프합니다.'],
       '#btn-reset-loop': ['구간 초기화', '구간을 영상 전체 길이로 초기화합니다.'],
-      '#box-video-audio': ['원본 사운드 & 보컬 캔슬러', '원음 음소거/볼륨을 조절합니다. 로컬/브릿지 모드에서는 중앙 음성 제거(L-R)를 켤 수 있습니다.'],
-      '#box-mic-audio': ['마이크 & 목소리 설정', '마이크 연결, 게인, 목소리 톤(기본/라디오/에코)을 조절합니다.'],
-      '#btn-init-mic': ['마이크 연결', '마이크 권한을 허용해 연결합니다.'],
+      '#box-video-audio': ['원본 사운드 & 보컬 캔슬러', '원음 음소거/볼륨을 조절합니다. 보컬 캔슬러를 켜면 150Hz 베이스를 살리고 중앙 목소리만 줄여줍니다.'],
+      '#box-mic-audio': ['마이크 & 목소리 설정', '마이크 연결/해제, 게인, 목소리 톤(기본/라디오/에코)을 조절합니다.'],
+      '#btn-init-mic': ['마이크 연결 / 끄기', '마이크를 연결하거나 사용이 끝난 마이크를 해제합니다.'],
       '[data-tab="tab-script"]': ['자막 / 대본 탭', '자막 트랙 선택 및 대본 붙여넣기/편집을 합니다.'],
       '[data-tab="tab-takes"]': ['녹음 & 싱크 탭', '더빙 녹음 및 테이크별 싱크(ms)·볼륨을 조절합니다.'],
       '[data-tab="tab-guide"]': ['확장 · 추출 · 저작권 탭', '확장 브릿지 다운로드, 영상 추출 방법 및 저작권 안내를 확인합니다.'],
@@ -727,7 +729,7 @@
       '#new-line-text': ['직접 대사 입력', '현재 재생 시간에 대사를 추가합니다.'],
       '#script-list': ['대본 목록', '대사를 클릭하면 해당 시간으로 점프해 재생합니다.'],
       '#btn-rec-start': ['녹음 시작', '마이크 녹음과 영상 재생을 시작합니다.'],
-      '#btn-rec-stop': ['녹음 정지', '녹음을 마치고 테이크를 저장합니다.'],
+      '#btn-rec-stop': ['녹음 정지', '녹음을 마치고 마이크를 자동 해제합니다.'],
       '#takes-list': ['테이크 목록', '[싱크 사용]을 켜고 ms 오프셋과 볼륨을 조절하세요.']
     };
     Object.entries(HELP_MAP).forEach(([sel, [title, body]]) => {
@@ -810,88 +812,56 @@
       $('ext-modal-mobile-note').classList.toggle('hidden', !isMobile || installed);
       $('ext-modal-body-uninstalled').classList.toggle('hidden', installed || isMobile);
       $('ext-modal-body-installed').classList.toggle('hidden', !installed);
-      if (installed && $('modal-ext').classList.contains('open')) {
-        showToast('✅ 확장 브릿지 설치가 확인되었습니다!');
-      }
+      if (installed && $('modal-ext').classList.contains('open')) showToast('✅ 확장 브릿지 설치가 확인되었습니다!');
     }
 
-    function openExtModal() {
-      updateExtInstallUI(state.extInstalled);
-      $('modal-ext').classList.add('open');
-    }
+    function openExtModal() { updateExtInstallUI(state.extInstalled); $('modal-ext').classList.add('open'); }
     $('btn-ext-modal').addEventListener('click', openExtModal);
     $('btn-guide-open-ext').addEventListener('click', openExtModal);
     $('btn-close-ext-modal').addEventListener('click', () => $('modal-ext').classList.remove('open'));
     $('btn-close-ext-done').addEventListener('click', () => $('modal-ext').classList.remove('open'));
-    $('btn-skip-ext').addEventListener('click', () => {
-      sessionStorage.setItem('skip_ext_prompt', '1');
-      $('modal-ext').classList.remove('open');
-    });
+    $('btn-skip-ext').addEventListener('click', () => { sessionStorage.setItem('skip_ext_prompt', '1'); $('modal-ext').classList.remove('open'); });
     $('btn-recheck-ext').addEventListener('click', () => location.reload());
 
     $('btn-download-ext-zip').addEventListener('click', (e) => {
-      if (!$('chk-ext-permission-agree').checked) {
-        e.preventDefault();
-        showToast('먼저 위 자동 제어 권한 동의 체크박스에 체크해 주세요!', 3000);
-        return;
-      }
-      showToast('확장 브릿지(.zip) 다운로드를 시작합니다. 압축을 푼 뒤 2단계 버튼을 눌러주세요!', 3500);
+      if (!$('chk-ext-permission-agree').checked) { e.preventDefault(); showToast('먼저 자동 제어 권한 동의 체크박스에 체크해 주세요!', 3000); return; }
+      showToast('확장 브릿지(.zip) 다운로드를 시작합니다!', 3000);
     });
-
     $('btn-copy-ext-url').addEventListener('click', async () => {
-      if (!$('chk-ext-permission-agree').checked) {
-        return showToast('먼저 위 자동 제어 권한 동의 체크박스에 체크해 주세요!', 3000);
-      }
+      if (!$('chk-ext-permission-agree').checked) return showToast('먼저 자동 제어 권한 동의 체크박스에 체크해 주세요!', 3000);
       try {
         await navigator.clipboard.writeText('chrome://extensions');
-        showToast('chrome://extensions 복사 완료! 새 탭 주소창에 붙여넣기(Ctrl+V) 하세요.', 3800);
-      } catch {
-        prompt('아래 주소를 복사해 새 탭 주소창에 붙여넣으세요:', 'chrome://extensions');
-      }
+        showToast('chrome://extensions 복사 완료! 새 탭 주소창에 Ctrl+V 하세요.', 3800);
+      } catch { prompt('아래 주소를 복사해 새 탭 주소창에 붙여넣으세요:', 'chrome://extensions'); }
     });
 
     if (!isBridgeEnv) {
-      if (document.documentElement.dataset.dubBridgeInstalled === '1') {
-        updateExtInstallUI(true);
-      } else {
+      if (document.documentElement.dataset.dubBridgeInstalled === '1') updateExtInstallUI(true);
+      else {
         window.postMessage({ __DUB_CHECK_INSTALLED__: true }, '*');
-        setTimeout(() => {
-          if (!state.extInstalled && !isMobile && !sessionStorage.getItem('skip_ext_prompt')) {
-            openExtModal();
-          }
-        }, 650);
+        setTimeout(() => { if (!state.extInstalled && !isMobile && !sessionStorage.getItem('skip_ext_prompt')) openExtModal(); }, 650);
       }
     }
 
     // --- Hybrid Bridge Communication ---
-    function sendToBridge(msg) {
-      if (window.parent !== window) window.parent.postMessage({ __DUB_WEBAPP__: true, ...msg }, '*');
-    }
-    function sendBridgeCmd(cmd, extra = {}) {
-      sendToBridge({ type: 'YT_CMD', cmd, ...extra });
-    }
+    function sendToBridge(msg) { if (window.parent !== window) window.parent.postMessage({ __DUB_WEBAPP__: true, ...msg }, '*'); }
+    function sendBridgeCmd(cmd, extra = {}) { sendToBridge({ type: 'YT_CMD', cmd, ...extra }); }
 
     function applyBridgeLayout() {
-      $('yt-player-wrap').style.display = 'none';
-      localVideo.style.display = 'none';
+      $('yt-player-wrap').style.display = 'none'; localVideo.style.display = 'none';
       $('bridge-stage-card').style.display = 'flex';
-      $('yt-url-input').classList.add('hidden');
-      $('btn-load-yt').classList.add('hidden');
-      $('lbl-local-file').classList.add('hidden');
-      $('btn-ext-modal').classList.add('hidden');
+      $('yt-url-input').classList.add('hidden'); $('btn-load-yt').classList.add('hidden');
+      $('lbl-local-file').classList.add('hidden'); $('btn-ext-modal').classList.add('hidden');
       $('btn-bridge-reconnect').classList.remove('hidden');
-      $('btn-toggle-cc').style.display = 'none';
-      $('btn-open-api-modal').style.display = 'none';
+      $('btn-toggle-cc').style.display = 'none'; $('btn-open-api-modal').style.display = 'none';
       $('source-mode-badge').textContent = '🌉 확장 브릿지';
-      $('vocal-remover-row').style.display = 'flex';
-      $('vocal-badge').textContent = '유튜브 직접 적용';
-      $('yt-audio-note').innerHTML = '* 확장 브릿지가 유튜브 본체 영상에 <b>보컬 캔슬러(L-R)</b>를 직접 적용합니다.';
+      $('vocal-remover-row').style.display = 'flex'; $('vocal-badge').textContent = '유튜브 직접 적용';
+      $('yt-audio-note').innerHTML = '* 보컬 캔슬러를 켜면 재생과 <b>추출 파일(MR)</b> 모두에 음성 제거가 적용됩니다.';
       sendToBridge({ type: 'WEBAPP_READY' });
     }
 
     window.addEventListener('message', (e) => {
-      const d = e.data;
-      if (!d) return;
+      const d = e.data; if (!d) return;
       if (d.__DUB_BRIDGE_INSTALLED__) { updateExtInstallUI(true); return; }
       if (!d.__DUB_BRIDGE__) return;
 
@@ -932,29 +902,27 @@
           $('bridge-track-select').innerHTML = state.bridgeTracks.map((t, idx) =>
             `<option value="${idx}" ${t.name === d.selectedTrackName ? 'selected' : ''}>${t.name} (${t.lang})</option>`
           ).join('');
-        } else {
-          $('bridge-track-row').classList.add('hidden');
-        }
-        if (d.subtitles?.length) {
-          state.subtitles = d.subtitles;
-          renderSubtitles();
-          showToast(`유튜브 자막 ${d.subtitles.length}줄을 자동으로 불러왔습니다!`);
-        }
-        applyMuteAndVolume();
-      } else if (d.type === 'YT_TRACK_LOADED') {
+        } else $('bridge-track-row').classList.add('hidden');
+
         if (d.subtitles?.length) {
           state.subtitles = d.subtitles; renderSubtitles();
-          showToast(`자막 트랙(${d.subtitles.length}줄)으로 교체되었습니다.`);
+          showToast(`유튜브 자막 ${d.subtitles.length}줄을 자동으로 불러왔습니다!`);
         }
+        // Re-sync vocal canceler & mute state whenever YouTube tab loads/navigates
+        if (state.localVocalCancel) sendBridgeCmd('SET_VOCAL_CANCEL', { enabled: true });
+        applyMuteAndVolume();
+      } else if (d.type === 'YT_TRACK_LOADED') {
+        if (d.subtitles?.length) { state.subtitles = d.subtitles; renderSubtitles(); showToast(`자막 트랙(${d.subtitles.length}줄) 교체됨`); }
       } else if (d.type === 'BRIDGE_EXPORT_STARTED') {
         state.isExporting = true; updateStagePhaseBadge();
         $('export-floating-bar').classList.remove('hidden');
+        clearInterval(state.exportTimerId);
         const startTs = Date.now(); $('export-timer').textContent = '0:00';
         state.exportTimerId = setInterval(() => { $('export-timer').textContent = formatTime((Date.now() - startTs) / 1000); }, 500);
       } else if (d.type === 'BRIDGE_EXPORT_DONE') {
         state.isExporting = false; clearInterval(state.exportTimerId); updateStagePhaseBadge();
         $('export-floating-bar').classList.add('hidden');
-        showToast('더빙된 영상이 추출되어 다운로드되었습니다!');
+        showToast('추출된 영상이 다운로드되었습니다!');
       } else if (d.type === 'BRIDGE_EXPORT_ERROR') {
         state.isExporting = false; clearInterval(state.exportTimerId); updateStagePhaseBadge();
         $('export-floating-bar').classList.add('hidden');
@@ -962,24 +930,17 @@
       }
     });
 
-    $('btn-bridge-reconnect').addEventListener('click', () => {
-      sendToBridge({ type: 'WEBAPP_READY' });
-      showToast('현재 유튜브 탭과 재연결을 시도합니다.');
-    });
-
+    $('btn-bridge-reconnect').addEventListener('click', () => { sendToBridge({ type: 'WEBAPP_READY' }); showToast('유튜브 탭 재연결 시도 중...'); });
     $('bridge-track-select').addEventListener('change', (e) => {
       const tr = state.bridgeTracks[Number(e.target.value)];
       if (tr?.baseUrl) sendToBridge({ type: 'FETCH_TRACK', baseUrl: tr.baseUrl });
     });
 
-    // --- Copyright Checker (Standalone Mode) ---
+    // --- Copyright Checker ---
     async function checkCopyrightInfo(videoId) {
       if (state.mode === 'bridge') return;
       const badge = $('cr-badge'), detail = $('cr-detail');
-      if (state.mode === 'local') {
-        badge.className = 'badge'; badge.textContent = '📁 로컬 파일';
-        detail.textContent = '개인 소장 파일 (배포 시 저작권 확인 필요)'; return;
-      }
+      if (state.mode === 'local') { badge.className = 'badge'; badge.textContent = '📁 로컬 파일'; detail.textContent = '개인 소장 파일 (배포 시 저작권 확인 필요)'; return; }
       const d = state.ytPlayer?.getVideoData ? state.ytPlayer.getVideoData() : {};
       const author = d.author ? `원작자/채널: ${d.author}` : `영상 ID: ${videoId}`;
       const apiKey = localStorage.getItem('yt_api_key') || '';
@@ -993,8 +954,7 @@
         const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=status,contentDetails,snippet&id=${encodeURIComponent(videoId)}&key=${encodeURIComponent(apiKey)}`);
         if (!res.ok) throw new Error(`API 오류 (${res.status})`);
         const item = (await res.json()).items?.[0]; if (!item) throw new Error('영상 정보 없음');
-        const license = item.status?.license, licensedContent = item.contentDetails?.licensedContent;
-        const ch = item.snippet?.channelTitle || d.author || '';
+        const license = item.status?.license, licensedContent = item.contentDetails?.licensedContent, ch = item.snippet?.channelTitle || d.author || '';
         if (license === 'creativeCommon') {
           badge.className = 'badge ok'; badge.textContent = '🟢 CC-BY (크리에이티브 커먼즈)';
           detail.textContent = `채널: ${ch} · 출처 표기 시 2차 창작 가능`;
@@ -1021,15 +981,8 @@
     $('btn-open-api-modal').addEventListener('click', () => { $('yt-api-key-input').value = localStorage.getItem('yt_api_key') || ''; $('modal-api').classList.add('open'); });
     $('btn-close-api-modal').addEventListener('click', () => $('modal-api').classList.remove('open'));
     $('btn-cancel-api-modal').addEventListener('click', () => $('modal-api').classList.remove('open'));
-    $('btn-clear-api-key').addEventListener('click', () => {
-      localStorage.removeItem('yt_api_key'); $('yt-api-key-input').value = '';
-      checkCopyrightInfo(state.ytVideoId); $('modal-api').classList.remove('open'); showToast('API 키 삭제됨');
-    });
-    $('btn-save-api-key').addEventListener('click', () => {
-      const k = $('yt-api-key-input').value.trim(); if (!k) return showToast('API 키를 입력하세요.');
-      localStorage.setItem('yt_api_key', k); $('modal-api').classList.remove('open');
-      checkCopyrightInfo(state.ytVideoId); showToast('API 키 저장 완료');
-    });
+    $('btn-clear-api-key').addEventListener('click', () => { localStorage.removeItem('yt_api_key'); $('yt-api-key-input').value = ''; checkCopyrightInfo(state.ytVideoId); $('modal-api').classList.remove('open'); showToast('API 키 삭제됨'); });
+    $('btn-save-api-key').addEventListener('click', () => { const k = $('yt-api-key-input').value.trim(); if (!k) return showToast('API 키를 입력하세요.'); localStorage.setItem('yt_api_key', k); $('modal-api').classList.remove('open'); checkCopyrightInfo(state.ytVideoId); showToast('API 키 저장 완료'); });
 
     // --- Dual-Range A-B Loop Slider ---
     function syncLoopSlidersFromState(clampDuration = false) {
@@ -1049,22 +1002,11 @@
       if (state.loopStart > maxDur * 0.8) { $('loop-range-a').style.zIndex = 3; $('loop-range-b').style.zIndex = 2; }
       else { $('loop-range-a').style.zIndex = 2; $('loop-range-b').style.zIndex = 3; }
     }
-    function updateDurationUI(dur) {
-      if (!(dur > 0)) return;
-      state.duration = dur; $('dur-time-label').textContent = formatTime(dur); $('seek-slider').max = dur;
-      syncLoopSlidersFromState(true);
-    }
+    function updateDurationUI(dur) { if (!(dur > 0)) return; state.duration = dur; $('dur-time-label').textContent = formatTime(dur); $('seek-slider').max = dur; syncLoopSlidersFromState(true); }
     $('loop-range-a').addEventListener('pointerdown', () => { $('loop-range-a').style.zIndex = 4; $('loop-range-b').style.zIndex = 2; });
     $('loop-range-b').addEventListener('pointerdown', () => { $('loop-range-b').style.zIndex = 4; $('loop-range-a').style.zIndex = 2; });
-    $('loop-range-a').addEventListener('input', (e) => {
-      let v = Number(e.target.value); if (v > state.loopEnd - 0.5) v = Math.max(0, state.loopEnd - 0.5);
-      state.loopStart = v; syncLoopSlidersFromState(false);
-    });
-    $('loop-range-b').addEventListener('input', (e) => {
-      const maxDur = state.duration > 0 ? state.duration : 100;
-      let v = Number(e.target.value); if (v < state.loopStart + 0.5) v = Math.min(maxDur, state.loopStart + 0.5);
-      state.loopEnd = v; syncLoopSlidersFromState(false);
-    });
+    $('loop-range-a').addEventListener('input', (e) => { let v = Number(e.target.value); if (v > state.loopEnd - 0.5) v = Math.max(0, state.loopEnd - 0.5); state.loopStart = v; syncLoopSlidersFromState(false); });
+    $('loop-range-b').addEventListener('input', (e) => { const m = state.duration > 0 ? state.duration : 100; let v = Number(e.target.value); if (v < state.loopStart + 0.5) v = Math.min(m, state.loopStart + 0.5); state.loopEnd = v; syncLoopSlidersFromState(false); });
     $('loop-start-input').addEventListener('change', (e) => { state.loopStart = Math.max(0, Math.min(parseTimeStr(e.target.value), Math.max(0, state.loopEnd - 0.5))); syncLoopSlidersFromState(false); });
     $('loop-end-input').addEventListener('change', (e) => { const m = state.duration > 0 ? state.duration : 100; state.loopEnd = Math.min(m, Math.max(parseTimeStr(e.target.value), state.loopStart + 0.5)); syncLoopSlidersFromState(false); });
 
@@ -1120,8 +1062,7 @@
       if (state.loopEnabled) return { start: state.loopStart, end: state.loopEnd };
       const take = state.takes.find((t) => t.id === state.selectedTakeId);
       if (take) {
-        const dur = take.duration > 0.5 ? take.duration : 8;
-        const maxDur = state.duration > 0 ? state.duration : (take.startTime + dur);
+        const dur = take.duration > 0.5 ? take.duration : 8, maxDur = state.duration > 0 ? state.duration : (take.startTime + dur);
         return { start: take.startTime, end: Math.min(maxDur, take.startTime + dur) };
       }
       return { start: state.loopStart, end: state.loopEnd };
@@ -1170,9 +1111,7 @@
       }
       document.querySelectorAll('.seg-btn').forEach((b) => {
         b.classList.remove('active', 'orig-active', 'mix-active', 'seq-active');
-        if (b.dataset.audiomode === mode) {
-          b.classList.add(mode === 'original' ? 'orig-active' : mode === 'mix' ? 'mix-active' : (mode === 'before-after' || mode === 'after-before') ? 'seq-active' : 'active');
-        }
+        if (b.dataset.audiomode === mode) b.classList.add(mode === 'original' ? 'orig-active' : mode === 'mix' ? 'mix-active' : (mode === 'before-after' || mode === 'after-before') ? 'seq-active' : 'active');
       });
       if (mode !== 'before-after' && mode !== 'after-before') { applyMuteAndVolume(); syncDubAudioWithPlayback(); updateStagePhaseBadge(); }
       if (!silent) {
@@ -1275,7 +1214,7 @@
       if (state.mode === 'bridge') sendBridgeCmd('SET_VOCAL_CANCEL', { enabled: state.localVocalCancel });
       else { ensureLocalAudioGraph(); updateVocalCancelRouting(); }
       $('vocal-cut-status').textContent = state.localVocalCancel ? '음성 제거 ON' : '원본 오디오';
-      showToast(state.localVocalCancel ? '중앙 보컬/음성 제거가 켜졌습니다.' : '원본 오디오로 복원했습니다.');
+      showToast(state.localVocalCancel ? '보컬 캔슬러 ON (추출 시 MR 포함 선택 가능)' : '보컬 캔슬러 OFF');
     });
 
     // --- Transport & Loop ---
@@ -1403,11 +1342,25 @@
       if (state.mode === 'bridge' && state.isExporting) sendToBridge({ type: 'BRIDGE_EXPORT_SUB_TEXT', text: txt });
     }
 
-    // --- Microphone & Voice FX ---
+    // --- Microphone (Clean Connect & Auto-Release so Mic Never Stays Open!) ---
+    function releaseMic() {
+      if (state.micStream) {
+        state.micStream.getTracks().forEach((t) => t.stop());
+        state.micStream = null;
+      }
+      if (state.micSource) { try { state.micSource.disconnect(); } catch {} state.micSource = null; }
+      state.micAnalyser = null;
+      state.micDestNode = null;
+      $('mic-meter').style.width = '0%';
+      $('mic-status-badge').textContent = '해제됨(OFF)';
+      $('mic-status-badge').className = 'badge';
+      $('btn-init-mic').textContent = '마이크 연결';
+    }
+
     async function initMic() {
       try {
         const ctx = ensureAudioContext();
-        if (state.micStream) state.micStream.getTracks().forEach((t) => t.stop());
+        releaseMic();
         const deviceId = $('mic-select').value;
         state.micStream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: deviceId ? { exact: deviceId } : undefined, echoCancellation: true, noiseSuppression: true } });
         const devs = await navigator.mediaDevices.enumerateDevices(), mics = devs.filter((d) => d.kind === 'audioinput');
@@ -1425,7 +1378,9 @@
         state.micGainNode.connect(state.micDelay).connect(state.micDelayGain).connect(state.micDestNode);
         applyVoiceFx();
         $('mic-status-badge').textContent = '연결됨'; $('mic-status-badge').className = 'badge ok';
-        drawMicMeter(); showToast('마이크가 연결되었습니다!'); return true;
+        $('btn-init-mic').textContent = '마이크 끄기';
+        drawMicMeter();
+        return true;
       } catch (err) {
         showToast('마이크 권한을 허용해 주세요: ' + err.message, 3500); return false;
       }
@@ -1436,7 +1391,10 @@
       state.micFilter.gain.value = (fx === 'warm') ? 6 : 0;
       state.micDelayGain.gain.value = (fx === 'space') ? 0.22 : 0;
     }
-    $('btn-init-mic').addEventListener('click', initMic);
+    $('btn-init-mic').addEventListener('click', () => {
+      if (state.micStream) { releaseMic(); showToast('마이크 연결을 껐습니다.'); }
+      else { initMic().then((ok) => { if (ok) showToast('마이크가 연결되었습니다!'); }); }
+    });
     $('mic-gain-slider').addEventListener('input', (e) => { if (state.micGainNode) state.micGainNode.gain.value = Number(e.target.value); });
     $('voice-fx-select').addEventListener('change', applyVoiceFx);
     function drawMicMeter() {
@@ -1472,7 +1430,8 @@
         const id = 'take-' + Date.now();
         state.takes.unshift({ id, name: `테이크 #${state.takes.length + 1}`, startTime: state.recStartTime, duration, blob, url, offsetMs: 0, volume: 1 });
         state.selectedTakeId = id; renderTakes();
-        showToast('더빙 녹음이 저장되었습니다! 비포→애프터 비교도 바로 가능합니다.');
+        releaseMic(); // Release mic immediately after recording stops!
+        showToast('더빙 녹음이 저장되었고 마이크는 안전하게 꺼졌습니다.');
       };
       state.isRecording = true; state.mediaRecorder.start(); playVideo();
       $('btn-rec-start').disabled = true; $('btn-rec-stop').disabled = false;
@@ -1482,7 +1441,7 @@
       if (!state.isRecording) return;
       state.isRecording = false; state.mediaRecorder.stop(); pauseVideo();
       $('btn-rec-start').disabled = false; $('btn-rec-stop').disabled = true;
-      $('btn-quick-rec').textContent = '● 카운트다운 더빙 녹음'; $('mic-status-badge').textContent = '연결됨'; $('mic-status-badge').className = 'badge ok';
+      $('btn-quick-rec').textContent = '● 카운트다운 더빙 녹음';
     }
     $('btn-rec-start').addEventListener('click', () => startDubbingRecording(false));
     $('btn-rec-stop').addEventListener('click', stopDubbingRecording);
@@ -1584,6 +1543,8 @@
     setInterval(updateSyncUI, 120);
 
     // --- Video Export ---
+    $('export-mr-vol').addEventListener('input', (e) => { $('export-mr-vol-label').textContent = e.target.value + '%'; });
+
     function openExportModal() {
       if (state.isExporting) return;
       const sel = $('export-take-select');
@@ -1600,6 +1561,10 @@
         $('export-audio-source').value = state.takes.length ? 'take' : 'live-mic';
         $('export-take-select-wrap').style.display = state.takes.length ? 'block' : 'none';
       }
+      // Show MR option in bridge & local modes, auto-check if vocal canceler is ON
+      const canMR = (state.mode === 'bridge' || state.mode === 'local');
+      $('export-mr-row').style.display = canMR ? 'flex' : 'none';
+      $('export-include-mr').checked = canMR && state.localVocalCancel;
       $('export-yt-instruction').style.display = (state.mode !== 'local') ? 'block' : 'none';
       if (state.copyrightInfo?.label) {
         $('export-cr-summary').textContent = `[현재 영상: ${state.copyrightInfo.label}] 원저작권자의 허락 없이 외부 재업로드 및 상업적 배포 시 저작권 침해가 될 수 있습니다.`;
@@ -1620,24 +1585,34 @@
     $('btn-start-export').addEventListener('click', async () => {
       if (!$('export-copyright-agree').checked) return showToast('저작권 주의사항 확인 체크박스에 동의해 주세요.', 3000);
       const audioMode = $('export-audio-source').value, burnSub = $('export-burn-sub').checked;
+      const includeMR = $('export-include-mr').checked;
+      const mrVolume = Number($('export-mr-vol').value) / 100;
       const take = state.takes.find((t) => t.id === $('export-take-select').value);
       if (audioMode === 'take' && !take) return showToast('먼저 더빙을 녹음해 주세요.');
 
       if (state.mode === 'bridge') {
         $('modal-export').classList.remove('open');
-        setAudioCompareMode('dub', true);
+        // CRITICAL FIX: Set isExporting & pause syncTakeAudio BEFORE sending BRIDGE_EXPORT_START to prevent double-audio echo!
+        if (state.syncTakeAudio) { state.syncTakeAudio.pause(); }
+        releaseMic();
+        state.isExporting = true;
+        updateStagePhaseBadge();
+
         const buf = await take.blob.arrayBuffer();
         const curSub = (state.activeSubIndex >= 0 && state.subtitles[state.activeSubIndex]) ? state.subtitles[state.activeSubIndex].text : '';
         sendToBridge({ type: 'BRIDGE_EXPORT_SUB_TEXT', text: curSub });
         window.parent.postMessage({
           __DUB_WEBAPP__: true, type: 'BRIDGE_EXPORT_START',
-          takeArrayBuffer: buf, startTime: take.startTime, offsetMs: take.offsetMs, volume: take.volume, burnSub
+          takeArrayBuffer: buf, startTime: take.startTime, offsetMs: take.offsetMs, volume: take.volume,
+          burnSub, includeMR, mrVolume
         }, '*', [buf]);
         return;
       }
 
       if (audioMode === 'live-mic' && !state.micStream && !(await initMic())) return;
+      if (audioMode === 'take') releaseMic();
       $('modal-export').classList.remove('open');
+      if (state.syncTakeAudio) state.syncTakeAudio.pause();
       setAudioCompareMode('dub', true);
       if (state.mode === 'youtube' && burnSub && $('stage-overlay-sub').classList.contains('visible')) {
         state.restoreOverlayAfterExport = true; $('stage-overlay-sub').classList.remove('visible');
@@ -1664,6 +1639,14 @@
               const r = $('video-stage').getBoundingClientRect(), sx = hiddenVid.videoWidth / window.innerWidth, sy = hiddenVid.videoHeight / window.innerHeight;
               return { x: r.left * sx, y: r.top * sy, w: r.width * sx, h: r.height * sy };
             };
+          }
+        } else if (state.mode === 'local' && includeMR) {
+          ensureLocalAudioGraph();
+          if (state.localGainNode) {
+            state.localVocalCancel = true;
+            updateVocalCancelRouting();
+            state.localGainNode.gain.value = mrVolume;
+            state.localGainNode.connect(mixDest);
           }
         }
         if (audioMode === 'live-mic' && state.micGainNode) {
@@ -1734,6 +1717,7 @@
       state.restoreOverlayAfterExport = false; updateStagePhaseBadge();
       if (state.exportTakeSource) { try { state.exportTakeSource.stop(); state.exportTakeSource.disconnect(); } catch (e) {} state.exportTakeSource = null; }
       if (state.exportMixDest) {
+        try { if (state.localGainNode) state.localGainNode.disconnect(state.exportMixDest); } catch (e) {}
         try { if (state.micGainNode) state.micGainNode.disconnect(state.exportMixDest); } catch (e) {}
         try { if (state.micDelayGain) state.micDelayGain.disconnect(state.exportMixDest); } catch (e) {}
         state.exportMixDest = null;
