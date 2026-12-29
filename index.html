@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>더빙 스튜디오 — 창작 & 교육용 유튜브 더빙 워크스페이스</title>
+  <title>더빙 스튜디오 — 유튜브 더빙놀이 & 비포/애프터 · 영상추출</title>
   <style>
     :root {
       --bg-app:#0d0f14; --bg-panel:#151922; --bg-card:#1c222e; --bg-hover:#252d3d;
@@ -22,15 +22,15 @@
       background:var(--bg-panel); border-bottom:1px solid var(--border);
       padding:10px 16px; display:flex; flex-wrap:wrap; align-items:center; gap:10px; justify-content:space-between;
     }
-    .brand { display:flex; align-items:center; gap:9px; font-weight:700; font-size:1rem; cursor:pointer; }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:1rem; }
     .brand-badge { background:linear-gradient(135deg,var(--accent),var(--cyan)); width:30px; height:30px; border-radius:8px; display:grid; place-items:center; }
-    .header-actions { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
-
+    .url-loader { display:flex; flex:1; max-width:840px; gap:7px; align-items:center; flex-wrap:wrap; }
     input[type="text"], input[type="number"], input[type="password"], select, textarea {
       background:var(--bg-app); border:1px solid var(--border); color:var(--text-main);
       border-radius:var(--radius-sm); padding:7px 10px; font-size:0.86rem; outline:none; font-family:inherit;
     }
     input:focus, select:focus, textarea:focus { border-color:var(--accent); }
+    .url-loader input[type="text"] { flex:1; min-width:170px; }
     button, .file-btn {
       background:var(--bg-card); color:var(--text-main); border:1px solid var(--border);
       border-radius:var(--radius-sm); padding:7px 11px; font-size:0.82rem; font-weight:600;
@@ -38,7 +38,7 @@
       gap:5px; transition:all 0.15s; font-family:inherit; white-space:nowrap; text-decoration:none;
     }
     button:hover:not(:disabled), .file-btn:hover { background:var(--bg-hover); border-color:#3b4761; }
-    button:disabled { opacity:0.45; cursor:not-allowed; }
+    button:disabled, .file-btn.disabled { opacity:0.45; cursor:not-allowed; }
     button.primary, .file-btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
     button.primary:hover:not(:disabled), .file-btn.primary:hover { background:var(--accent-hover); }
     button.danger { background:var(--danger); border-color:var(--danger); color:#fff; }
@@ -48,56 +48,29 @@
     button.active { background:rgba(99,102,241,0.22); border-color:var(--accent); color:#a5b4fc; }
     button.help-active { background:rgba(6,182,212,0.24); border-color:var(--cyan); color:#67e8f9; box-shadow:0 0 0 2px rgba(6,182,212,0.28); }
 
-    .view-switch { display:inline-flex; background:var(--bg-app); padding:3px; border-radius:8px; border:1px solid var(--border); gap:3px; }
-    .view-switch button { border:none; background:transparent; padding:5px 10px; font-size:0.78rem; color:var(--text-muted); border-radius:6px; }
-    .view-switch button.active { background:var(--accent); color:#fff; }
-
-    /* Help & Banners */
     body.help-mode-active [data-help] { outline:1px dashed rgba(6,182,212,0.45); outline-offset:2px; cursor:help !important; }
     body.help-mode-active [data-help]:hover { outline:2px solid var(--cyan); outline-offset:2px; }
-    .help-banner { background:rgba(6,182,212,0.14); border-bottom:1px solid rgba(6,182,212,0.4); color:#cffafe; font-size:0.8rem; padding:6px 14px; text-align:center; display:none; align-items:center; justify-content:center; gap:10px; }
+    .help-banner {
+      background:rgba(6,182,212,0.14); border-bottom:1px solid rgba(6,182,212,0.4);
+      color:#cffafe; font-size:0.8rem; padding:6px 14px; text-align:center; display:none; align-items:center; justify-content:center; gap:10px;
+    }
     body.help-mode-active .help-banner { display:flex; }
-    .ext-status-banner { background:rgba(16,185,129,0.12); border-bottom:1px solid rgba(16,185,129,0.35); color:#a7f3d0; font-size:0.8rem; padding:6px 14px; display:none; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; }
+    .ext-status-banner {
+      background:rgba(16,185,129,0.12); border-bottom:1px solid rgba(16,185,129,0.35);
+      color:#a7f3d0; font-size:0.81rem; padding:7px 14px; display:none; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap;
+    }
     .ext-status-banner.show { display:flex; }
-    .help-tooltip { position:fixed; z-index:200; pointer-events:none; max-width:300px; background:#0f172a; color:#f8fafc; border:1px solid var(--cyan); border-radius:10px; padding:10px 12px; box-shadow:0 12px 32px rgba(0,0,0,0.65); display:none; flex-direction:column; gap:4px; }
+    .help-tooltip {
+      position:fixed; z-index:200; pointer-events:none; max-width:300px; background:#0f172a;
+      color:#f8fafc; border:1px solid var(--cyan); border-radius:10px; padding:10px 12px;
+      box-shadow:0 12px 32px rgba(0,0,0,0.65); display:none; flex-direction:column; gap:4px;
+    }
     .help-tooltip.visible { display:flex; }
     .help-tooltip-title { font-size:0.83rem; font-weight:700; color:#67e8f9; }
     .help-tooltip-body { font-size:0.78rem; color:#cbd5e1; line-height:1.45; word-break:keep-all; }
 
-    /* Step 0: Purpose Hub */
-    .hub-container { max-width:980px; width:100%; margin:24px auto; padding:0 16px; display:flex; flex-direction:column; gap:16px; }
-    .hub-hero { background:var(--bg-panel); border:1px solid var(--border); border-radius:var(--radius); padding:22px; text-align:center; display:flex; flex-direction:column; gap:8px; align-items:center; }
-    .hub-hero h1 { font-size:clamp(1.25rem,2.6vw,1.65rem); letter-spacing:-0.02em; }
-    .hub-hero p { color:var(--text-muted); font-size:0.88rem; max-width:600px; }
-    .purpose-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
-    @media (max-width:640px) { .purpose-grid { grid-template-columns:1fr; } }
-    .purpose-card {
-      background:var(--bg-panel); border:1px solid var(--border); border-radius:var(--radius);
-      padding:18px; text-align:left; display:flex; flex-direction:column; gap:8px; cursor:pointer; transition:all 0.18s;
-      align-items:flex-start; white-space:normal;
-    }
-    .purpose-card:hover { background:var(--bg-card); border-color:var(--accent); transform:translateY(-2px); }
-    .purpose-icon { font-size:1.6rem; }
-    .purpose-title { font-size:1rem; font-weight:700; color:var(--text-main); }
-    .purpose-desc { font-size:0.82rem; color:var(--text-muted); font-weight:400; line-height:1.45; }
-    .purpose-tag { font-size:0.72rem; padding:2px 8px; border-radius:999px; background:rgba(99,102,241,0.16); color:#a5b4fc; }
-
-    /* Stepper Bar */
-    .stepper-wrap {
-      background:var(--bg-panel); border-bottom:1px solid var(--border); padding:9px 16px;
-      display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
-    }
-    .stepper-pills { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-    .step-pill {
-      padding:6px 11px; border-radius:999px; font-size:0.79rem; font-weight:600;
-      background:var(--bg-card); border:1px solid var(--border); color:var(--text-muted);
-    }
-    .step-pill.current { background:var(--accent); border-color:var(--accent); color:#fff; }
-    .step-pill.done { border-color:var(--success); color:#6ee7b7; }
-
-    /* Main Workspace */
     .workspace {
-      flex:1; display:grid; grid-template-columns:minmax(0,1.4fr) minmax(320px,1fr);
+      flex:1; display:grid; grid-template-columns:minmax(0,1.45fr) minmax(320px,1fr);
       gap:12px; padding:12px 16px; max-width:1600px; width:100%; margin:0 auto;
     }
     @media (max-width:960px) { .workspace { grid-template-columns:1fr; } }
@@ -105,64 +78,37 @@
     .panel { background:var(--bg-panel); border:1px solid var(--border); border-radius:var(--radius); padding:13px; }
     .panel-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:9px; gap:8px; flex-wrap:wrap; }
     .panel-title { font-size:0.92rem; font-weight:700; display:flex; align-items:center; gap:7px; }
-    .copyright-strip { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; background:var(--bg-card); border:1px solid var(--border); padding:7px 10px; border-radius:var(--radius-sm); margin-bottom:9px; font-size:0.78rem; }
-
-    /* Wizard Mode Visibility Rules */
-    body.mode-wizard #step-hub.hidden-hub { display:none; }
-    body.mode-wizard.in-hub #wizard-stepper,
-    body.mode-wizard.in-hub #main-workspace { display:none; }
-    body.mode-studio #step-hub,
-    body.mode-studio #wizard-stepper { display:none !important; }
-    body.mode-studio .wizard-nav-footer { display:none !important; }
-
-    /* In Wizard mode, hide panels not belonging to current step */
-    body.mode-wizard [data-wstep] { display:none !important; }
-    body.mode-wizard[data-curstep="1"] [data-wstep~="1"] { display:flex !important; }
-    body.mode-wizard[data-curstep="2"] [data-wstep~="2"] { display:flex !important; }
-    body.mode-wizard[data-curstep="3"] [data-wstep~="3"] { display:flex !important; }
-    body.mode-wizard[data-curstep="4"] [data-wstep~="4"] { display:flex !important; }
-    body.mode-wizard .studio-only { display:none !important; }
-    body.mode-studio .wizard-only { display:none !important; }
-
-    /* Studio mode opens all right-tabs nicely or keeps tabs; in wizard mode right-col shows active step card directly */
-    body.mode-wizard .tabs { display:none !important; }
-    body.mode-wizard #tab-script,
-    body.mode-wizard #tab-takes,
-    body.mode-wizard #tab-guide { display:none !important; }
-    body.mode-wizard[data-curstep="2"] #tab-script { display:flex !important; }
-    body.mode-wizard[data-curstep="3"] #tab-takes { display:flex !important; }
-    body.mode-wizard[data-curstep="4"] #tab-export-step { display:flex !important; }
-    body.mode-studio #tab-export-step { display:none !important; }
-
-    .wizard-nav-footer {
-      display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
-      padding-top:10px; border-top:1px solid var(--border); margin-top:4px;
+    .copyright-strip {
+      display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;
+      background:var(--bg-card); border:1px solid var(--border); padding:7px 10px;
+      border-radius:var(--radius-sm); margin-bottom:9px; font-size:0.79rem;
     }
 
-    /* Accordion for Advanced Controls */
-    details.adv-drawer {
-      background:var(--bg-app); border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px 10px;
+    .video-stage {
+      position:relative; width:100%; aspect-ratio:16/9; background:#000;
+      border-radius:var(--radius-sm); overflow:hidden; border:1px solid var(--border);
     }
-    details.adv-drawer summary {
-      cursor:pointer; font-size:0.8rem; font-weight:600; color:var(--text-muted); list-style:none;
-      display:flex; align-items:center; justify-content:space-between;
-    }
-    details.adv-drawer[open] summary { margin-bottom:9px; color:var(--text-main); }
-    body.mode-studio details.adv-drawer { border:none; padding:0; background:transparent; }
-
-    .video-stage { position:relative; width:100%; aspect-ratio:16/9; background:#000; border-radius:var(--radius-sm); overflow:hidden; border:1px solid var(--border); }
     #yt-player-wrap, #local-video { width:100%; height:100%; display:block; }
     #yt-player-wrap iframe { width:100%; height:100%; border:0; }
     #local-video { object-fit:contain; display:none; }
-    .bridge-stage-card { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; background:#090b10; background-size:cover; background-position:center; text-align:center; padding:16px; }
+    .bridge-stage-card {
+      position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center;
+      background:#090b10; background-size:cover; background-position:center; text-align:center; padding:16px;
+    }
     .bridge-stage-card::before { content:''; position:absolute; inset:0; background:rgba(9,11,16,0.72); }
     .bridge-stage-inner { position:relative; z-index:2; display:flex; flex-direction:column; align-items:center; gap:8px; max-width:90%; }
-    .stage-phase-badge { position:absolute; top:10px; left:10px; z-index:6; padding:5px 11px; border-radius:999px; font-size:0.8rem; font-weight:800; pointer-events:none; display:none; box-shadow:0 4px 14px rgba(0,0,0,0.6); }
+    .stage-phase-badge {
+      position:absolute; top:10px; left:10px; z-index:6; padding:5px 11px; border-radius:999px;
+      font-size:0.8rem; font-weight:800; pointer-events:none; display:none; box-shadow:0 4px 14px rgba(0,0,0,0.6);
+    }
     .stage-phase-badge.before { display:inline-flex; align-items:center; gap:6px; background:rgba(245,158,11,0.92); color:#1c1202; }
     .stage-phase-badge.after { display:inline-flex; align-items:center; gap:6px; background:rgba(99,102,241,0.94); color:#fff; }
     .stage-overlay-sub { position:absolute; left:5%; right:5%; bottom:24px; text-align:center; pointer-events:none; z-index:5; display:none; }
     .stage-overlay-sub.visible { display:block; }
-    .stage-overlay-sub span { display:inline-block; background:rgba(0,0,0,0.82); color:#fff; padding:6px 13px; border-radius:8px; font-size:clamp(0.9rem,1.7vw,1.25rem); font-weight:600; box-shadow:0 4px 14px rgba(0,0,0,0.5); word-break:keep-all; }
+    .stage-overlay-sub span {
+      display:inline-block; background:rgba(0,0,0,0.82); color:#fff; padding:6px 13px; border-radius:8px;
+      font-size:clamp(0.9rem,1.7vw,1.25rem); font-weight:600; box-shadow:0 4px 14px rgba(0,0,0,0.5); word-break:keep-all;
+    }
     .countdown-overlay { position:absolute; inset:0; background:rgba(13,15,20,0.78); display:none; place-items:center; z-index:10; font-size:4.2rem; font-weight:800; color:#fff; }
     .countdown-overlay.active { display:grid; }
 
@@ -190,16 +136,24 @@
     .dual-input { position:absolute; left:0; right:0; width:100%; margin:0; background:none; pointer-events:none; -webkit-appearance:none; appearance:none; height:28px; outline:none; }
     .dual-input::-webkit-slider-runnable-track { background:transparent; border:none; height:8px; }
     .dual-input::-moz-range-track { background:transparent; border:none; height:8px; }
-    .dual-input::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; pointer-events:auto; cursor:grab; width:18px; height:18px; border-radius:50%; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,0.6); margin-top:-5px; }
-    .dual-input::-moz-range-thumb { pointer-events:auto; cursor:grab; width:18px; height:18px; border-radius:50%; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,0.6); }
+    .dual-input::-webkit-slider-thumb {
+      -webkit-appearance:none; appearance:none; pointer-events:auto; cursor:grab;
+      width:18px; height:18px; border-radius:50%; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,0.6); margin-top:-5px;
+    }
+    .dual-input::-moz-range-thumb {
+      pointer-events:auto; cursor:grab; width:18px; height:18px; border-radius:50%;
+      border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,0.6);
+    }
     #loop-range-a::-webkit-slider-thumb, #loop-range-a::-moz-range-thumb { background:var(--accent); }
     #loop-range-b::-webkit-slider-thumb, #loop-range-b::-moz-range-thumb { background:var(--cyan); }
     .loop-controls-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; font-size:0.82rem; }
     .loop-input-group { display:inline-flex; align-items:center; gap:5px; }
-    .loop-input-group input { width:68px; padding:4px 6px; text-align:center; font-variant-numeric:tabular-nums; }
+    .loop-input-group input { width:70px; padding:4px 6px; text-align:center; font-variant-numeric:tabular-nums; }
     .dot-a, .dot-b { width:9px; height:9px; border-radius:50%; display:inline-block; }
-    .dot-a { background:var(--accent); } .dot-b { background:var(--cyan); }
+    .dot-a { background:var(--accent); }
+    .dot-b { background:var(--cyan); }
 
+    .audio-bar { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; }
     .control-box { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
     .control-row { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:0.83rem; }
     .badge { font-size:0.72rem; padding:2px 8px; border-radius:999px; font-weight:600; background:rgba(148,163,184,0.16); color:var(--text-muted); }
@@ -215,8 +169,11 @@
     .tab-content { display:none; flex-direction:column; gap:10px; flex:1; }
     .tab-content.active { display:flex; }
 
-    .script-list, .takes-list { display:flex; flex-direction:column; gap:6px; max-height:300px; overflow-y:auto; padding-right:4px; }
-    .script-item { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px 10px; display:grid; grid-template-columns:auto 1fr auto; gap:9px; align-items:center; cursor:pointer; transition:0.15s; }
+    .script-list, .takes-list { display:flex; flex-direction:column; gap:6px; max-height:340px; overflow-y:auto; padding-right:4px; }
+    .script-item {
+      background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-sm);
+      padding:8px 10px; display:grid; grid-template-columns:auto 1fr auto; gap:9px; align-items:center; cursor:pointer; transition:0.15s;
+    }
     .script-item:hover { background:var(--bg-hover); }
     .script-item.current { border-color:var(--accent); background:rgba(99,102,241,0.16); box-shadow:inset 3px 0 0 var(--accent); }
     .script-time { font-variant-numeric:tabular-nums; font-size:0.75rem; color:#a5b4fc; background:rgba(99,102,241,0.16); padding:3px 7px; border-radius:6px; font-weight:600; }
@@ -236,38 +193,48 @@
 
     .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.72); display:none; place-items:center; z-index:50; padding:16px; }
     .modal-backdrop.open { display:grid; }
-    .modal { background:var(--bg-panel); border:1px solid var(--border); border-radius:var(--radius); max-width:560px; width:100%; padding:16px; display:flex; flex-direction:column; gap:11px; max-height:90vh; overflow-y:auto; }
+    .modal {
+      background:var(--bg-panel); border:1px solid var(--border); border-radius:var(--radius);
+      max-width:560px; width:100%; padding:16px; display:flex; flex-direction:column; gap:11px; max-height:90vh; overflow-y:auto;
+    }
     textarea { width:100%; min-height:130px; resize:vertical; }
 
-    .export-floating-bar { position:fixed; right:16px; bottom:16px; z-index:60; background:var(--bg-panel); border:1px solid var(--danger); border-radius:12px; padding:9px 13px; display:flex; align-items:center; gap:10px; box-shadow:0 10px 30px rgba(0,0,0,0.65); }
+    .export-floating-bar {
+      position:fixed; right:16px; bottom:16px; z-index:60; background:var(--bg-panel); border:1px solid var(--danger);
+      border-radius:12px; padding:9px 13px; display:flex; align-items:center; gap:10px; box-shadow:0 10px 30px rgba(0,0,0,0.65);
+    }
     footer.copyright-footer { background:var(--bg-panel); border-top:1px solid var(--border); padding:10px 16px; text-align:center; font-size:0.76rem; color:var(--text-muted); }
     footer.copyright-footer strong { color:#fbbf24; }
-    .status-toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px); background:#1e293b; color:#fff; border:1px solid var(--accent); padding:9px 18px; border-radius:999px; font-size:0.84rem; font-weight:600; opacity:0; pointer-events:none; transition:all 0.25s; z-index:100; }
+    .status-toast {
+      position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px); background:#1e293b; color:#fff;
+      border:1px solid var(--accent); padding:9px 18px; border-radius:999px; font-size:0.84rem; font-weight:600; opacity:0; pointer-events:none; transition:all 0.25s; z-index:100;
+    }
     .status-toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
     .hidden { display:none !important; }
   </style>
 </head>
-<body class="mode-wizard in-hub" data-curstep="0">
+<body>
   <header>
-    <div class="brand" id="brand-home" title="시작 허브로 이동">
+    <div class="brand">
       <div class="brand-badge">🎙️</div>
       <div>
         더빙 스튜디오
-        <div style="font-size:0.7rem;color:var(--text-muted);font-weight:400;" id="header-sub-label">창작 &amp; 교육용 유튜브 더빙</div>
+        <div style="font-size:0.7rem;color:var(--text-muted);font-weight:400;">유튜브 더빙놀이 · 비포/애프터 · 더빙 영상추출</div>
       </div>
     </div>
-    <div class="header-actions">
-      <div class="view-switch" id="view-switch">
-        <button id="btn-view-wizard" class="active">🧭 단계별 가이드</button>
-        <button id="btn-view-studio">⚡ 스튜디오 모드</button>
-      </div>
-      <button id="btn-ext-modal" class="cyan-btn">🧩 확장 설치</button>
+    <div class="url-loader">
+      <input type="text" id="yt-url-input" placeholder="유튜브 주소 또는 영상 ID 입력" value="https://www.youtube.com/watch?v=aqz-KE-bpKQ" />
+      <button class="primary" id="btn-load-yt">▶ 불러오기</button>
+      <button class="primary hidden" id="btn-bridge-reconnect">🔄 유튜브 탭 재연결</button>
+      <label for="local-file-input" id="lbl-local-file" class="file-btn">📁 로컬 영상</label>
+      <input type="file" id="local-file-input" accept="video/*" class="hidden" />
+      <button id="btn-ext-modal" class="cyan-btn">🧩 확장 설치·안내</button>
       <button id="btn-help-mode">❓ 도움말</button>
     </div>
   </header>
 
   <div class="ext-status-banner" id="ext-status-banner">
-    <span>✅ <b>확장 브릿지 설치됨</b> — 유튜브에서 크롬 우측 상단 확장 아이콘(🎙️)을 눌러 사이드 패널로 여시면 풀기능이 열립니다.</span>
+    <span>✅ <b>더빙 스튜디오 확장 브릿지 설치됨</b> — 유튜브 영상을 열고 크롬 우측 상단 확장 아이콘(🎙️)을 눌러 사이드 패널을 여세요!</span>
     <a href="https://www.youtube.com" target="_blank" rel="noopener" class="file-btn success" style="padding:4px 10px;font-size:0.78rem;">▶ 유튜브 열기</a>
   </div>
 
@@ -276,79 +243,28 @@
     <button id="btn-close-help-banner" class="icon-btn">끄기 (ESC)</button>
   </div>
 
-  <!-- STEP 0: Purpose Hub -->
-  <section class="hub-container" id="step-hub">
-    <div class="hub-hero">
-      <span id="hub-env-badge" class="badge ok">시작하기</span>
-      <h1>어떤 작업을 해볼까요?</h1>
-      <p>원하는 목적을 고르면 복잡한 도구 대신 지금 필요한 순서대로 차근차근 안내해 드립니다. 익숙해지면 언제든 우측 상단 <b>⚡ 스튜디오 모드</b>로 전환할 수 있습니다.</p>
-    </div>
-
-    <div class="purpose-grid">
-      <button class="purpose-card" data-preset="dub">
-        <span class="purpose-icon">🎙️</span>
-        <span class="purpose-title">더빙 · 성우 놀이</span>
-        <span class="purpose-desc">원래 목소리를 끄거나 줄이고 내 연기로 장면을 채워 봅니다.</span>
-        <span class="purpose-tag">추천 · 카운트다운 녹음 · 비포/애프터</span>
-      </button>
-      <button class="purpose-card" data-preset="roleplay">
-        <span class="purpose-icon">🗣️</span>
-        <span class="purpose-title">역할극 · 외국어 학습</span>
-        <span class="purpose-desc">짧은 구간(A-B)을 반복 재생하며 원어민 발음과 내 목소리를 비교합니다.</span>
-        <span class="purpose-tag">구간 반복 · 자막 싱크 · 원음 비교</span>
-      </button>
-      <button class="purpose-card" data-preset="narration">
-        <span class="purpose-icon">📢</span>
-        <span class="purpose-title">영상 해설 · 나레이션</span>
-        <span class="purpose-desc">영상 위에 내 설명 목소리와 핵심 포인트 자막을 덧입혀 저장합니다.</span>
-        <span class="purpose-tag">라디오 톤 · 자막 입히기</span>
-      </button>
-      <button class="purpose-card" data-preset="subtitle">
-        <span class="purpose-icon">💬</span>
-        <span class="purpose-title">자막 재구성 · 패러디</span>
-        <span class="purpose-desc">대본을 내 스타일로 편집하고 타이밍을 맞춘 뒤 목소리를 입혀 봅니다.</span>
-        <span class="purpose-tag">대본 편집 · 자막 오버레이</span>
-      </button>
-    </div>
-
-    <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
-      <button id="btn-hub-to-studio" class="primary">⚡ 단계 안내 없이 바로 스튜디오 모드로 시작하기</button>
-    </div>
-  </section>
-
-  <!-- Stepper Header (Steps 1..4) -->
-  <nav class="stepper-wrap" id="wizard-stepper">
-    <div class="stepper-pills">
-      <button class="step-pill current" data-goto="1">1. 영상 · 구간</button>
-      <button class="step-pill" data-goto="2">2. 대본 · 자막</button>
-      <button class="step-pill" data-goto="3">3. 녹음 · 비교</button>
-      <button class="step-pill" data-goto="4">4. 완성 · 추출</button>
-    </div>
-    <button id="btn-back-hub" class="icon-btn">↺ 목적 다시 고르기</button>
-  </nav>
-
-  <main class="workspace" id="main-workspace">
-    <!-- LEFT COLUMN: Video Stage + Playback + Contextual Compare / Loop -->
+  <main class="workspace">
     <section class="left-col">
-      <!-- Video Player Card (Always visible in Steps 1..4 and Studio) -->
-      <div class="panel" data-wstep="1 2 3 4">
+      <div class="panel">
         <div class="panel-header">
           <div class="panel-title">
             <span id="source-mode-badge" class="badge ok">YouTube 모드</span>
             <span id="video-title-text" style="color:var(--text-muted);font-size:0.83rem;font-weight:500;">영상을 불러와 주세요</span>
           </div>
           <div class="btn-group">
-            <button id="btn-toggle-overlay-sub" class="active">📺 화면 자막</button>
+            <button id="btn-toggle-cc" class="active">💬 유튜브 자막(CC)</button>
+            <button id="btn-toggle-overlay-sub" class="active">📺 대본 오버레이</button>
           </div>
         </div>
 
-        <div class="copyright-strip" id="copyright-strip" data-wstep="1 4">
+        <div class="copyright-strip" id="copyright-strip">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span id="cr-badge" class="badge warn">⚖️ 저작권 확인 중</span>
             <span id="cr-detail" style="color:var(--text-muted);">원작자/라이선스 정보</span>
           </div>
           <div class="btn-group">
             <button id="btn-open-yt-source" class="icon-btn">🔗 원본 확인</button>
+            <button id="btn-open-api-modal" class="icon-btn">🔑 API 설정</button>
           </div>
         </div>
 
@@ -380,16 +296,22 @@
               <button class="primary" id="btn-play-pause">▶ 재생</button>
               <button id="btn-back-3">-3초</button>
               <button id="btn-fwd-3">+3초</button>
-              <button id="btn-replay-original" class="warn-btn">↺ 원음 잠깐 듣기</button>
+              <select id="playback-rate">
+                <option value="0.5">0.5x</option>
+                <option value="0.75">0.75x</option>
+                <option value="1" selected>1.0x</option>
+                <option value="1.25">1.25x</option>
+                <option value="1.5">1.5x</option>
+              </select>
             </div>
-            <div class="btn-group studio-only">
+            <div class="btn-group">
+              <button id="btn-replay-original" class="warn-btn">↺ 원음 돌려보기</button>
               <button id="btn-quick-rec" class="danger">● 카운트다운 더빙 녹음</button>
-              <button id="btn-open-export" class="success">🎬 영상 추출</button>
+              <button id="btn-open-export" class="success">🎬 더빙 영상 추출</button>
             </div>
           </div>
 
-          <!-- Compare Bar: visible in Step 3, 4 & Studio -->
-          <div class="compare-bar" data-wstep="3 4">
+          <div class="compare-bar">
             <div class="seg-group">
               <button class="seg-btn active" data-audiomode="dub">🎙️ 더빙만</button>
               <button class="seg-btn" data-audiomode="original">🔊 원음만</button>
@@ -402,211 +324,165 @@
         </div>
       </div>
 
-      <!-- Studio-only Left Loop & Audio Panels (in Wizard mode they appear cleanly inside Step 1 & Step 3 on Right) -->
-      <div class="panel studio-only" id="studio-loop-slot"></div>
-      <div class="panel studio-only" id="studio-audio-slot"></div>
-    </section>
-
-    <!-- RIGHT COLUMN: Step-Focused Cards (Wizard) OR Full Tabs (Studio) -->
-    <section class="right-col">
-      <div class="panel" style="flex:1;display:flex;flex-direction:column;gap:12px;">
-        <!-- Studio Tabs -->
-        <div class="tabs">
-          <button class="tab-btn active" data-tab="tab-source-studio">🎬 영상 · 구간</button>
-          <button class="tab-btn" data-tab="tab-script">💬 자막 · 대본</button>
-          <button class="tab-btn" data-tab="tab-takes">🎙️ 녹음 · 오디오</button>
-        </div>
-
-        <!-- STEP 1: Source + A-B Loop -->
-        <div class="tab-content active" id="tab-source-studio" data-wstep="1">
-          <div class="control-box" id="source-loader-box">
-            <div class="control-row"><strong>1. 연습할 영상 불러오기</strong></div>
-            <div id="standalone-loader-row" style="display:flex;gap:6px;flex-wrap:wrap;">
-              <input type="text" id="yt-url-input" placeholder="유튜브 주소 또는 영상 ID 입력" value="https://www.youtube.com/watch?v=aqz-KE-bpKQ" style="flex:1;min-width:150px;" />
-              <button class="primary" id="btn-load-yt">▶ 불러오기</button>
-              <label for="local-file-input" id="lbl-local-file" class="file-btn">📁 로컬 파일</label>
-              <input type="file" id="local-file-input" accept="video/*" class="hidden" />
-            </div>
-            <div id="bridge-loader-row" class="hidden" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-              <span style="font-size:0.8rem;color:var(--text-muted);">사이드 패널 상단에서 유튜브 검색/열기 후 자동으로 연결됩니다.</span>
-              <button class="primary" id="btn-bridge-reconnect">🔄 유튜브 탭 재연결</button>
-            </div>
-          </div>
-
-          <div class="loop-box" id="loop-box-host">
-            <div class="control-row">
-              <strong>2. 연습할 구간 정하기 (드래그)</strong>
-              <div class="btn-group">
-                <span id="loop-duration-badge" class="badge">구간 10.0초</span>
-                <button id="btn-loop-toggle">루프 OFF</button>
-              </div>
-            </div>
-            <div class="dual-range-wrap" id="dual-range-wrap">
-              <div class="dual-range-track"><div class="dual-range-fill" id="dual-range-fill" style="left:0%;width:20%;"></div></div>
-              <div class="dual-range-playhead" id="dual-range-playhead" style="left:0%;"></div>
-              <input type="range" class="dual-input" id="loop-range-a" min="0" max="100" step="0.1" value="0" />
-              <input type="range" class="dual-input" id="loop-range-b" min="0" max="100" step="0.1" value="10" />
-            </div>
-            <div class="loop-controls-row">
-              <div class="btn-group">
-                <button id="btn-set-a" class="icon-btn">A = 현재시간</button>
-                <button id="btn-set-b" class="icon-btn">B = 현재시간</button>
-                <button id="btn-jump-a" class="icon-btn">A로 이동</button>
-              </div>
-            </div>
-            <details class="adv-drawer">
-              <summary>⚙️ 세부 구간 시간 · API 저작권 설정 ▾</summary>
-              <div style="display:flex;flex-direction:column;gap:8px;">
-                <div class="btn-group">
-                  <div class="loop-input-group"><span class="dot-a"></span><span>A:</span><input type="text" id="loop-start-input" value="0:00.0" /></div>
-                  <div class="loop-input-group"><span class="dot-b"></span><span>B:</span><input type="text" id="loop-end-input" value="0:10.0" /></div>
-                  <button id="btn-reset-loop" class="icon-btn">전체 초기화</button>
-                </div>
-                <div class="btn-group">
-                  <button id="btn-open-api-modal" class="icon-btn">🔑 유튜브 저작권 API 키 설정 (단독 웹앱용)</button>
-                </div>
-              </div>
-            </details>
-          </div>
-
-          <div class="wizard-nav-footer">
-            <button class="icon-btn" id="btn-step1-skip-to-3">대본 없이 바로 녹음 →</button>
-            <button class="primary" id="btn-step1-next">다음: 대본 · 자막 준비 →</button>
+      <div class="panel">
+        <div class="panel-header" style="margin-bottom:8px;">
+          <div class="panel-title">🔁 구간 반복 / 비교 구간 (슬라이더 A-B)</div>
+          <div class="btn-group">
+            <span id="loop-duration-badge" class="badge">구간 10.0초</span>
+            <button id="btn-loop-toggle">루프 OFF</button>
           </div>
         </div>
-
-        <!-- STEP 2: Script / Subtitles -->
-        <div class="tab-content" id="tab-script" data-wstep="2">
-          <div class="control-row hidden" id="bridge-track-row">
-            <span style="font-size:0.8rem;font-weight:600;">🌐 자동 자막 트랙:</span>
-            <select id="bridge-track-select" style="flex:1;"></select>
+        <div class="loop-box">
+          <div class="dual-range-wrap" id="dual-range-wrap">
+            <div class="dual-range-track"><div class="dual-range-fill" id="dual-range-fill" style="left:0%;width:20%;"></div></div>
+            <div class="dual-range-playhead" id="dual-range-playhead" style="left:0%;"></div>
+            <input type="range" class="dual-input" id="loop-range-a" min="0" max="100" step="0.1" value="0" />
+            <input type="range" class="dual-input" id="loop-range-b" min="0" max="100" step="0.1" value="10" />
           </div>
-          <div class="btn-group" style="justify-content:space-between;">
-            <button id="btn-open-import-sub" class="primary">📋 대본 붙여넣기 / SRT</button>
-            <span class="badge" id="sub-count-badge">3줄</span>
-          </div>
-          <div style="display:flex;gap:6px;">
-            <input type="text" id="new-line-text" placeholder="현재 영상 시간에 대사 한 줄 추가" style="flex:1;" />
-            <button id="btn-add-line">+ 추가</button>
-          </div>
-          <div class="script-list" id="script-list"></div>
-
-          <details class="adv-drawer">
-            <summary>⚙️ 자막 파일 업로드 · 유튜브 CC 설정 ▾</summary>
+          <div class="loop-controls-row">
             <div class="btn-group">
-              <label for="sub-file-input" id="lbl-sub-file" class="file-btn">📂 SRT/VTT 파일</label>
-              <input type="file" id="sub-file-input" accept=".srt,.vtt,.txt" class="hidden" />
-              <button id="btn-toggle-cc" class="active">💬 유튜브 자막(CC)</button>
-              <button id="btn-clear-sub" class="icon-btn">대본 비우기</button>
+              <div class="loop-input-group">
+                <span class="dot-a"></span><span>A:</span>
+                <input type="text" id="loop-start-input" value="0:00.0" />
+                <button id="btn-set-a" class="icon-btn">현재시간</button>
+              </div>
+              <div class="loop-input-group">
+                <span class="dot-b"></span><span>B:</span>
+                <input type="text" id="loop-end-input" value="0:10.0" />
+                <button id="btn-set-b" class="icon-btn">현재시간</button>
+              </div>
             </div>
-          </details>
-
-          <div class="wizard-nav-footer">
-            <button id="btn-step2-prev">← 1. 영상 · 구간</button>
-            <button class="primary" id="btn-step2-next">다음: 녹음 · 비교 연습 →</button>
+            <div class="btn-group">
+              <button id="btn-jump-a" class="icon-btn">A로 이동</button>
+              <button id="btn-reset-loop" class="icon-btn">전체 초기화</button>
+            </div>
           </div>
         </div>
+      </div>
 
-        <!-- STEP 3: Recording + Audio & Takes -->
-        <div class="tab-content" id="tab-takes" data-wstep="3">
+      <div class="panel">
+        <div class="audio-bar">
           <div class="control-box" id="box-video-audio">
             <div class="control-row">
-              <strong>🔊 원본 소리 처리</strong>
+              <strong>🔊 원본 영상 사운드</strong>
               <span id="vocal-cut-status" class="badge warn">더빙 모드(음소거)</span>
-            </div>
-            <div class="control-row" id="vocal-remover-row" style="display:none;">
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-                <input type="checkbox" id="chk-vocal-remove" />
-                <span>목소리만 줄이기 (보컬 캔슬러)</span>
-              </label>
-              <span class="badge ok" id="vocal-badge">로컬/브릿지</span>
             </div>
             <div class="control-row">
               <button id="btn-mute-video" class="active">🔇 음소거 됨</button>
               <input type="range" id="video-vol-slider" min="0" max="100" value="0" style="flex:1;" />
               <span id="video-vol-label" style="min-width:34px;text-align:right;">0%</span>
             </div>
+            <div class="control-row" id="vocal-remover-row" style="display:none;">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="checkbox" id="chk-vocal-remove" />
+                <span>음성만 제거 (보컬 캔슬러)</span>
+              </label>
+              <span class="badge ok" id="vocal-badge">로컬/브릿지</span>
+            </div>
+            <div id="yt-audio-note" style="font-size:0.74rem;color:var(--text-muted);">
+              * <b>비포 → 애프터</b> / <b>더빙 → 원본</b> 모드로 웹에서 바로 원음과 내 더빙을 번갈아 감상할 수 있습니다.
+            </div>
           </div>
 
-          <div class="control-box">
+          <div class="control-box" id="box-mic-audio">
             <div class="control-row">
-              <strong>🎙️ 내 목소리 녹음</strong>
+              <strong>🎤 마이크 &amp; 더빙 모니터</strong>
               <span id="mic-status-badge" class="badge">대기중</span>
             </div>
-            <div class="btn-group">
-              <button id="btn-rec-start" class="danger" style="flex:1;">● 3초 후 더빙 녹음</button>
-              <button id="btn-rec-stop" disabled>■ 정지</button>
+            <div class="control-row">
+              <select id="mic-select" style="flex:1;min-width:0;"><option value="">기본 마이크</option></select>
+              <button id="btn-init-mic">마이크 연결</button>
             </div>
             <div class="meter-bar"><div class="meter-fill" id="mic-meter"></div></div>
+            <div class="control-row" style="font-size:0.8rem;">
+              <span>게인</span>
+              <input type="range" id="mic-gain-slider" min="0.5" max="3" step="0.1" value="1.2" style="flex:1;" />
+              <select id="voice-fx-select" style="padding:4px 6px;font-size:0.78rem;">
+                <option value="clean">기본 목소리</option>
+                <option value="warm">라디오/더빙 톤</option>
+                <option value="space">공간감(에코)</option>
+              </select>
+            </div>
           </div>
+        </div>
+      </div>
+    </section>
 
+    <section class="right-col">
+      <div class="panel" style="flex:1;display:flex;flex-direction:column;gap:11px;">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="tab-script">💬 자막 / 대본</button>
+          <button class="tab-btn" data-tab="tab-takes">🎙️ 녹음 &amp; 싱크</button>
+          <button class="tab-btn" data-tab="tab-guide">🎬 확장 · 추출 · 저작권</button>
+        </div>
+
+        <div class="tab-content active" id="tab-script">
+          <div class="control-row hidden" id="bridge-track-row">
+            <span style="font-size:0.8rem;font-weight:600;">🌐 유튜브 자막 자동 트랙:</span>
+            <select id="bridge-track-select" style="flex:1;"></select>
+          </div>
+          <div class="btn-group" style="justify-content:space-between;">
+            <div class="btn-group">
+              <button id="btn-open-import-sub" class="primary">📋 대본 붙여넣기 / SRT</button>
+              <label for="sub-file-input" id="lbl-sub-file" class="file-btn">📂 SRT/VTT 파일</label>
+              <input type="file" id="sub-file-input" accept=".srt,.vtt,.txt" class="hidden" />
+            </div>
+            <button id="btn-clear-sub" class="icon-btn">비우기</button>
+          </div>
+          <div class="hint" id="script-hint">
+            <b>💡 유튜브 자막 활용:</b> <b>[유튜브 자막(CC)]</b>을 켜거나, 설명란 <b>[스크립트 표시]</b> 내용을 복사해 붙여넣으세요. (확장 브릿지 연결 시 자동 로드됩니다!)
+          </div>
+          <div style="display:flex;gap:6px;">
+            <input type="text" id="new-line-text" placeholder="직접 대사 추가 (현재 영상 시간)" style="flex:1;" />
+            <button id="btn-add-line">+ 추가</button>
+          </div>
+          <div class="script-list" id="script-list"></div>
+        </div>
+
+        <div class="tab-content" id="tab-takes">
+          <div class="control-box">
+            <div class="control-row">
+              <strong>🎙️ 더빙 녹음</strong>
+              <label id="lbl-countdown" style="font-size:0.8rem;display:flex;align-items:center;gap:5px;">
+                <input type="checkbox" id="chk-countdown" checked /> 3초 카운트다운
+              </label>
+            </div>
+            <div class="btn-group">
+              <button id="btn-rec-start" class="danger" style="flex:1;">● 녹음 시작</button>
+              <button id="btn-rec-stop" disabled>■ 정지</button>
+            </div>
+            <div style="font-size:0.78rem;color:var(--text-muted);">
+              녹음 후 상단의 <b>🔄 비포 → 애프터</b> 또는 <b>🔁 더빙 → 원본</b>을 누르면 해당 구간을 자동으로 번갈아 보여줍니다.
+            </div>
+          </div>
           <div class="panel-header" style="margin:0;">
-            <div class="panel-title" style="font-size:0.86rem;">🎧 녹음된 테이크</div>
+            <div class="panel-title" style="font-size:0.88rem;">🎧 녹음된 테이크</div>
             <span id="takes-count-badge" class="badge">0개</span>
           </div>
           <div class="takes-list" id="takes-list"></div>
-
-          <details class="adv-drawer">
-            <summary>⚙️ 마이크 장치 · 목소리 톤 · 배속 세부 설정 ▾</summary>
-            <div style="display:flex;flex-direction:column;gap:8px;" id="box-mic-audio">
-              <div class="control-row">
-                <select id="mic-select" style="flex:1;min-width:0;"><option value="">기본 마이크</option></select>
-                <button id="btn-init-mic">마이크 연결</button>
-              </div>
-              <div class="control-row" style="font-size:0.8rem;">
-                <span>게인</span>
-                <input type="range" id="mic-gain-slider" min="0.5" max="3" step="0.1" value="1.2" style="flex:1;" />
-                <select id="voice-fx-select" style="padding:4px 6px;font-size:0.78rem;">
-                  <option value="clean">기본 목소리</option>
-                  <option value="warm">라디오/더빙 톤</option>
-                  <option value="space">공간감(에코)</option>
-                </select>
-              </div>
-              <div class="control-row" style="font-size:0.8rem;">
-                <span>재생 속도</span>
-                <select id="playback-rate" style="padding:4px 8px;">
-                  <option value="0.5">0.5x</option>
-                  <option value="0.75">0.75x</option>
-                  <option value="1" selected>1.0x</option>
-                  <option value="1.25">1.25x</option>
-                  <option value="1.5">1.5x</option>
-                </select>
-                <label id="lbl-countdown" style="display:flex;align-items:center;gap:5px;">
-                  <input type="checkbox" id="chk-countdown" checked /> 3초 카운트다운
-                </label>
-              </div>
-            </div>
-          </details>
-
-          <div class="wizard-nav-footer">
-            <button id="btn-step3-prev">← 2. 대본 · 자막</button>
-            <button class="success" id="btn-step3-next">다음: 완성 · 영상 추출 →</button>
-          </div>
         </div>
 
-        <!-- STEP 4: Wizard Export Card -->
-        <div class="tab-content" id="tab-export-step" data-wstep="4">
+        <div class="tab-content" id="tab-guide">
           <div class="control-box">
-            <strong>🎬 완성본 확인 및 영상 추출</strong>
-            <p style="font-size:0.81rem;color:var(--text-muted);">
-              왼쪽 화면에서 <b>더빙만</b> 또는 <b>비포 → 애프터</b>로 결과를 최종 확인한 뒤 아래 버튼을 눌러 파일(<code>.webm</code>)로 저장하세요.
+            <strong>🧩 PC 확장 브릿지 설치 (선택 · 권장)</strong>
+            <p style="font-size:0.8rem;color:var(--text-muted);">
+              크롬/엣지에서 확장 브릿지를 설치해 허락하시면 <b>자막·저작권 자동 추출, 보컬 캔슬러, 순수 영상 추출, 모든 유튜브 영상 지원</b>이 활성화됩니다.
             </p>
-            <button class="success" id="btn-step4-open-export" style="padding:11px;">🎬 더빙 영상 추출 설정 &amp; 저장</button>
+            <button class="cyan-btn" id="btn-guide-open-ext">🧩 확장 프로그램 다운로드 &amp; 설치 안내</button>
+          </div>
+          <div class="control-box">
+            <strong>🎬 더빙 영상 추출 안내</strong>
+            <p style="font-size:0.8rem;color:var(--text-muted);">
+              추출 시 원본 목소리는 차단되고, <b>내 더빙 음원</b>(+ 선택 시 보컬 제거된 배경음 MR)이 영상과 합성되어 <code>.webm</code>으로 저장됩니다.
+            </p>
+            <button class="success" id="btn-guide-open-export">🎬 더빙 영상 추출 열기</button>
           </div>
           <div class="hint legal">
-            <b>⚖️ 저작권 및 이용 안내:</b><br/>
-            본 도구는 개인 어학 학습·더빙 연습·비상업적 창작 보조용입니다. 원저작권자의 허락 없는 재업로드·상업적 배포에 따른 책임은 사용자 본인에게 있습니다.
+            <b>⚖️ 저작권 및 이용 안내 (필독):</b><br/>
+            • 모든 유튜브 영상·음원·자막의 저작권은 원저작권자에게 있습니다.<br/>
+            • 본 도구는 <b>개인의 어학 학습, 더빙 연습 및 비상업적 개인 소장</b>용입니다.<br/>
+            • 허락 없이 추출한 영상을 외부에 재업로드·공유·상업적으로 이용 시 법적 책임은 사용자 본인에게 있습니다.
           </div>
-          <div class="wizard-nav-footer">
-            <button id="btn-step4-prev">← 3. 녹음 · 비교</button>
-            <button id="btn-step4-restart">🔄 새 작업 시작</button>
-          </div>
-        </div>
-
-        <!-- Studio-mode quick export footer -->
-        <div class="studio-only" style="margin-top:auto;padding-top:8px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <span style="font-size:0.77rem;color:var(--text-muted);">원본 권리자 저작권 준수</span>
-          <button class="success" id="btn-studio-export">🎬 영상 추출</button>
         </div>
       </div>
     </section>
@@ -634,8 +510,10 @@
       </div>
       <div id="ext-modal-body-uninstalled">
         <div class="hint" style="margin-bottom:10px;">
-          <b>확장 브릿지를 설치하면 아래 작업을 앱이 자동으로 처리합니다:</b><br/>
-          • 유튜브 탭 재생·루프·<b>보컬 캔슬러</b> 자동 제어 · 자막/라이선스 자동 읽기 · 순수 영상 픽셀 추출
+          <b>확장 브릿지를 설치하면 아래 작업을 앱이 자동으로(알아서) 처리합니다:</b><br/>
+          • 열려 있는 유튜브 탭의 재생·루프·음소거·<b>보컬 캔슬러</b> 자동 제어<br/>
+          • 유튜브 영상의 <b>자막 트랙 및 저작권(CC) 정보</b> 자동 읽기<br/>
+          • 영상 추출 시 순수 영상 픽셀 추출 (외부 서버 전송 없음)
         </div>
         <div class="hint legal" style="margin-bottom:10px;">
           <label style="display:flex;align-items:flex-start;gap:7px;color:#fff;font-weight:600;cursor:pointer;">
@@ -646,15 +524,16 @@
         <div class="control-box">
           <strong>📦 설치 순서 (1분 완료)</strong>
           <ol style="font-size:0.81rem;color:var(--text-muted);padding-left:18px;display:flex;flex-direction:column;gap:5px;">
-            <li><b>1단계:</b> <b>[확장 프로그램 다운로드 (.zip)]</b>를 눌러 압축을 풉니다.</li>
-            <li><b>2단계:</b> <b>[설치 페이지 주소 복사]</b> 후 새 탭 주소창에 붙여넣기(<code>Ctrl+V</code>) 합니다.</li>
-            <li><b>3단계:</b> 우측 상단 <b>개발자 모드 ON</b> → <b>[압축해제된 확장 프로그램을 로드합니다]</b> → 폴더 선택</li>
-            <li><b>4단계:</b> <b>[설치 확인]</b> 클릭 후 유튜브에서 확장 아이콘(🎙️) 실행!</li>
+            <li><b>1단계:</b> 아래 <b>[확장 프로그램 다운로드 (.zip)]</b>를 눌러 압축을 풉니다.</li>
+            <li><b>2단계:</b> 아래 <b>[설치 페이지 주소 복사]</b>를 누른 뒤, 새 탭 주소창에 붙여넣기(<code>Ctrl+V</code>) 해 이동합니다.</li>
+            <li><b>3단계:</b> 우측 상단 <b>개발자 모드 ON</b> → <b>[압축해제된 확장 프로그램을 로드합니다]</b> 클릭 → 압축 푼 폴더 선택</li>
+            <li><b>4단계:</b> 여기로 돌아와 <b>[설치 확인]</b> 클릭 후 유튜브에서 확장 아이콘(🎙️) 실행!</li>
           </ol>
           <div class="btn-group" style="margin-top:4px;">
             <a href="./dubbing-bridge-ext.zip" download="dubbing-bridge-ext.zip" id="btn-download-ext-zip" class="file-btn success">⬇ 1. 확장 프로그램 (.zip)</a>
             <button id="btn-copy-ext-url" class="primary">📋 2. 설치 페이지 주소 복사</button>
           </div>
+          <div style="font-size:0.74rem;color:var(--text-muted);">* 보안상 <code>chrome://extensions</code>는 웹에서 직접 열 수 없어 주소 복사로 안내합니다.</div>
         </div>
         <div class="btn-group" style="justify-content:space-between;margin-top:10px;">
           <button id="btn-skip-ext">설치 안 하고 웹앱만 쓰기</button>
@@ -664,7 +543,7 @@
       <div id="ext-modal-body-installed" class="hidden">
         <div class="hint" style="border-left-color:var(--success);background:rgba(16,185,129,0.1);color:#a7f3d0;">
           <b>✅ 확장 브릿지가 이미 설치되어 있습니다!</b><br/>
-          유튜브 영상 페이지로 이동해 크롬 우측 상단 <b>확장 아이콘(🧩 → 더빙 스튜디오 브릿지)</b>을 누르면 자동 연동됩니다.
+          유튜브 영상 페이지로 이동한 뒤 크롬 우측 상단 <b>확장 아이콘(🧩 → 더빙 스튜디오 브릿지)</b>을 클릭하면 사이드 패널이 열리며 자동 연동됩니다.
         </div>
         <div class="btn-group" style="justify-content:flex-end;margin-top:10px;">
           <button id="btn-close-ext-done">닫기</button>
@@ -701,7 +580,9 @@
         <div class="panel-title">🔑 유튜브 저작권 자동 체크 설정</div>
         <button id="btn-close-api-modal" class="icon-btn">✕</button>
       </div>
-      <div class="hint">단독 웹앱에서 YouTube Data API v3 키를 입력하면(선택 사항) CC-BY 라이선스 및 Content ID 등록 여부를 조회합니다.</div>
+      <div class="hint">
+        확장 브릿지 없이 단독 웹앱으로 쓸 때 YouTube Data API v3 키를 입력하면(선택 사항) CC-BY 라이선스 및 Content ID 등록 여부를 조회합니다.
+      </div>
       <input type="password" id="yt-api-key-input" placeholder="AIza... 형태의 YouTube Data API v3 키 입력" />
       <div class="btn-group" style="justify-content:space-between;">
         <button id="btn-clear-api-key">키 삭제</button>
@@ -775,9 +656,6 @@
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
     const state = {
-      uiMode: 'wizard', // 'wizard' | 'studio'
-      currentStep: 0,   // 0 = Hub, 1..4 = Steps
-      workflowPreset: 'dub',
       mode: isBridgeEnv ? 'bridge' : 'youtube',
       extInstalled: false,
       bridgeConnected: false, bridgeTime: 0, bridgeTracks: [],
@@ -806,97 +684,53 @@
     const $ = (id) => document.getElementById(id);
     const localVideo = $('local-video');
 
-    // --- Workflow & View Mode Controller ---
-    function setViewMode(uiMode) {
-      state.uiMode = uiMode;
-      document.body.classList.toggle('mode-wizard', uiMode === 'wizard');
-      document.body.classList.toggle('mode-studio', uiMode === 'studio');
-      $('btn-view-wizard').classList.toggle('active', uiMode === 'wizard');
-      $('btn-view-studio').classList.toggle('active', uiMode === 'studio');
-
-      if (uiMode === 'wizard') {
-        document.body.classList.toggle('in-hub', state.currentStep === 0);
-        document.body.dataset.curstep = String(state.currentStep);
-      } else {
-        document.body.classList.remove('in-hub');
-        // Ensure first studio tab is visible if none active
-        if (!document.querySelector('.tab-btn.active')) {
-          document.querySelector('[data-tab="tab-source-studio"]').click();
-        }
-      }
-    }
-
-    function goToStep(step) {
-      state.currentStep = step;
-      document.body.classList.toggle('in-hub', step === 0);
-      document.body.dataset.curstep = String(step);
-      document.querySelectorAll('.step-pill').forEach((p) => {
-        const n = Number(p.dataset.goto);
-        p.classList.toggle('current', n === step);
-        p.classList.toggle('done', n < step);
-      });
-      if (step > 0 && state.uiMode !== 'wizard') setViewMode('wizard');
-    }
-
-    function applyWorkflowPreset(preset) {
-      state.workflowPreset = preset;
-      const names = { dub: '더빙·성우 놀이', roleplay: '역할극·외국어 학습', narration: '영상 해설·나레이션', subtitle: '자막 재구성·패러디' };
-      $('header-sub-label').textContent = `${names[preset]} 모드`;
-
-      if (preset === 'dub') {
-        $('chk-countdown').checked = true;
-        $('export-burn-sub').checked = false;
-        $('voice-fx-select').value = 'clean'; applyVoiceFx();
-        state.loopEnabled = false;
-      } else if (preset === 'roleplay') {
-        $('chk-countdown').checked = true;
-        $('export-burn-sub').checked = true;
-        $('voice-fx-select').value = 'clean'; applyVoiceFx();
-        state.loopEnabled = true;
-      } else if (preset === 'narration') {
-        $('chk-countdown').checked = true;
-        $('export-burn-sub').checked = true;
-        $('voice-fx-select').value = 'warm'; applyVoiceFx();
-        state.loopEnabled = false;
-      } else if (preset === 'subtitle') {
-        $('chk-countdown').checked = false;
-        $('export-burn-sub').checked = true;
-        state.loopEnabled = false;
-      }
-      $('btn-loop-toggle').textContent = state.loopEnabled ? '루프 ON 🔁' : '루프 OFF';
-      $('btn-loop-toggle').classList.toggle('active', state.loopEnabled);
-      goToStep(1);
-      showToast(`${names[preset]} 워크플로우로 시작합니다!`);
-    }
-
-    document.querySelectorAll('.purpose-card').forEach((c) => c.addEventListener('click', () => applyWorkflowPreset(c.dataset.preset)));
-    document.querySelectorAll('.step-pill').forEach((p) => p.addEventListener('click', () => goToStep(Number(p.dataset.goto))));
-    $('brand-home').addEventListener('click', () => { setViewMode('wizard'); goToStep(0); });
-    $('btn-back-hub').addEventListener('click', () => goToStep(0));
-    $('btn-view-wizard').addEventListener('click', () => { setViewMode('wizard'); if (state.currentStep === 0) goToStep(1); });
-    $('btn-view-studio').addEventListener('click', () => setViewMode('studio'));
-    $('btn-hub-to-studio').addEventListener('click', () => { state.currentStep = 1; setViewMode('studio'); });
-
-    $('btn-step1-next').addEventListener('click', () => goToStep(2));
-    $('btn-step1-skip-to-3').addEventListener('click', () => goToStep(3));
-    $('btn-step2-prev').addEventListener('click', () => goToStep(1));
-    $('btn-step2-next').addEventListener('click', () => goToStep(3));
-    $('btn-step3-prev').addEventListener('click', () => goToStep(2));
-    $('btn-step3-next').addEventListener('click', () => goToStep(4));
-    $('btn-step4-prev').addEventListener('click', () => goToStep(3));
-    $('btn-step4-restart').addEventListener('click', () => goToStep(0));
-
-    // --- Interactive Help ---
     const HELP_MAP = {
-      '#btn-view-wizard': ['단계별 가이드 모드', '목적에 따라 1→4단계 순서로 필요한 기능만 깔끔하게 보여줍니다.'],
-      '#btn-view-studio': ['스튜디오 자유 모드', '익숙해진 사용자를 위해 모든 타임라인·대본·오디오 패널을 한 화면에 펼칩니다.'],
-      '#btn-ext-modal': ['확장 브릿지 설치', '유튜브 자막 자동 로드, 보컬 캔슬러, 순수 영상 추출을 위한 크롬 확장을 설치합니다.'],
-      '#btn-toggle-overlay-sub': ['화면 자막 오버레이', '등록된 대본 자막을 영상 하단에 크게 띄워줍니다.'],
-      '#copyright-strip': ['저작권 상태', '원작자 및 라이선스 정보를 표시합니다.'],
-      '#btn-replay-original': ['원음 잠깐 듣기', 'A 지점(또는 3초 전)으로 되감아 원음을 바로 확인합니다.'],
-      '#loop-box-host': ['구간 선택 듀얼 슬라이더', '보라색(A)과 하늘색(B) 핸들을 끌어 연습할 구간을 잡으세요.'],
-      '#btn-rec-start': ['더빙 녹음', '카운트다운 후 영상을 재생하며 내 목소리를 녹음합니다. 끝나면 마이크가 자동 해제됩니다.'],
-      '#btn-step4-open-export': ['영상 추출', '내 더빙 목소리(+ 선택 시 보컬 제거된 배경음 MR)를 영상에 합쳐 .webm으로 저장합니다.']
+      '#yt-url-input': ['유튜브 주소 입력창', '단독 웹앱 모드에서 유튜브 링크나 11자리 영상 ID를 넣고 [불러오기]를 누르세요.'],
+      '#btn-load-yt': ['유튜브 영상 불러오기', '입력한 유튜브 영상을 플레이어에 불러옵니다.'],
+      '#btn-bridge-reconnect': ['유튜브 탭 재연결', '확장 사이드 패널에서 현재 열려 있는 유튜브 탭과 다시 동기화합니다.'],
+      '#lbl-local-file': ['로컬 영상 불러오기', '내 PC의 영상(.mp4 등)을 불러옵니다. 중앙 보컬 제거(L-R)를 쓸 수 있습니다.'],
+      '#btn-ext-modal': ['확장 브릿지 설치 / 안내', '확장 브릿지 다운로드, 자동 제어 권한 동의 및 설치 페이지 안내를 엽니다.'],
+      '#btn-help-mode': ['도움말 모드', '켜진 상태에서 원하는 버튼이나 영역에 마우스를 올리면 상세 사용법이 뜹니다. (ESC로 종료)'],
+      '#btn-toggle-cc': ['유튜브 자체 자막(CC)', '유튜브 플레이어 내부 자막(CC)을 켜거나 끕니다.'],
+      '#btn-toggle-overlay-sub': ['대본 오버레이 자막', '우측 [자막/대본] 탭 대사를 영상 영역 하단에 크게 띄워줍니다.'],
+      '#copyright-strip': ['원본 영상 저작권 표시줄', '원작자와 라이선스 상태를 보여줍니다. 확장 브릿지 모드에서는 API 키 없이도 자동 판별합니다.'],
+      '#btn-open-yt-source': ['유튜브 원본 확인', '현재 영상을 새 탭으로 열어 설명란 하단의 라이선스를 직접 확인합니다.'],
+      '#btn-open-api-modal': ['저작권 API 설정 (선택)', '단독 웹앱에서 YouTube Data API v3 키로 라이선스를 정밀 조회할 때 사용합니다.'],
+      '#seek-row': ['영상 탐색 막대', '슬라이더를 끌어 원하는 재생 시점으로 이동합니다.'],
+      '#btn-play-pause': ['재생 / 일시정지', '영상을 재생하거나 일시정지합니다.'],
+      '#btn-back-3': ['3초 뒤로', '현재 위치에서 3초 전으로 되감습니다.'],
+      '#btn-fwd-3': ['3초 앞으로', '현재 위치에서 3초 뒤로 건너뜁니다.'],
+      '#playback-rate': ['재생 속도(배속)', '0.5x ~ 0.75x로 천천히 재생하며 대사를 연습해 보세요.'],
+      '#btn-replay-original': ['원음 돌려보기', '구간 시작(또는 3초 전)으로 되감아 원음 모드로 바로 재생합니다.'],
+      '#btn-quick-rec': ['카운트다운 더빙 녹음', '3초 카운트다운 후 영상을 자동 재생하며 마이크 목소리를 녹음합니다. 녹음이 끝나면 마이크가 자동 해제됩니다.'],
+      '#btn-open-export': ['더빙 영상 추출', '내 더빙 음원(+ 선택 시 보컬 제거된 배경음 MR)이 입혀진 .webm 영상을 저장합니다.'],
+      '[data-audiomode="dub"]': ['더빙만 보기', '원음은 끄고 내가 녹음한 더빙 음원만 듣습니다.'],
+      '[data-audiomode="original"]': ['원음만 보기', '내 더빙은 끄고 원본 영상의 소리만 듣습니다.'],
+      '[data-audiomode="mix"]': ['동시 믹스 비교', '원본과 내 더빙을 동시에 틀어 싱크를 비교합니다.'],
+      '[data-audiomode="before-after"]': ['비포 → 애프터', '선택 구간을 [원본(BEFORE) → 내 더빙(AFTER)] 순서로 자동 반복 비교합니다.'],
+      '[data-audiomode="after-before"]': ['더빙 → 원본', '내 더빙(AFTER)을 먼저 본 뒤 이어서 원본(BEFORE)을 확인합니다.'],
+      '#btn-loop-toggle': ['구간 반복 켜기/끄기', '영상이 B 지점에 도달하면 A 지점으로 돌아가 반복합니다.'],
+      '#dual-range-wrap': ['구간 선택 슬라이더', '보라색(A) 핸들로 시작, 하늘색(B) 핸들로 끝 지점을 드래그하세요.'],
+      '#loop-start-input': ['시작 지점(A)', '시간을 직접 입력해 시작점을 미세 조정합니다.'],
+      '#loop-end-input': ['끝 지점(B)', '시간을 직접 입력해 끝점을 미세 조정합니다.'],
+      '#btn-set-a': ['현재시간으로 A 지정', '현재 재생 위치를 시작점(A)으로 찍습니다.'],
+      '#btn-set-b': ['현재시간으로 B 지정', '현재 재생 위치를 끝점(B)으로 찍습니다.'],
+      '#btn-jump-a': ['A로 이동', '시작점(A)으로 즉시 점프합니다.'],
+      '#btn-reset-loop': ['구간 초기화', '구간을 영상 전체 길이로 초기화합니다.'],
+      '#box-video-audio': ['원본 사운드 & 보컬 캔슬러', '원음 음소거/볼륨을 조절합니다. 보컬 캔슬러를 켜면 150Hz 베이스를 살리고 중앙 목소리만 줄여줍니다.'],
+      '#box-mic-audio': ['마이크 & 목소리 설정', '마이크 연결/해제, 게인, 목소리 톤(기본/라디오/에코)을 조절합니다.'],
+      '#btn-init-mic': ['마이크 연결 / 끄기', '마이크를 연결하거나 사용이 끝난 마이크를 해제합니다.'],
+      '[data-tab="tab-script"]': ['자막 / 대본 탭', '자막 트랙 선택 및 대본 붙여넣기/편집을 합니다.'],
+      '[data-tab="tab-takes"]': ['녹음 & 싱크 탭', '더빙 녹음 및 테이크별 싱크(ms)·볼륨을 조절합니다.'],
+      '[data-tab="tab-guide"]': ['확장 · 추출 · 저작권 탭', '확장 브릿지 다운로드, 영상 추출 방법 및 저작권 안내를 확인합니다.'],
+      '#btn-open-import-sub': ['대본 붙여넣기', '유튜브 [스크립트 표시] 텍스트나 SRT/VTT를 붙여넣습니다.'],
+      '#lbl-sub-file': ['자막 파일 불러오기', '.srt, .vtt 자막 파일을 불러옵니다.'],
+      '#btn-clear-sub': ['대본 비우기', '등록된 대본을 모두 지웁니다.'],
+      '#new-line-text': ['직접 대사 입력', '현재 재생 시간에 대사를 추가합니다.'],
+      '#script-list': ['대본 목록', '대사를 클릭하면 해당 시간으로 점프해 재생합니다.'],
+      '#btn-rec-start': ['녹음 시작', '마이크 녹음과 영상 재생을 시작합니다.'],
+      '#btn-rec-stop': ['녹음 정지', '녹음을 마치고 마이크를 자동 해제합니다.'],
+      '#takes-list': ['테이크 목록', '[싱크 사용]을 켜고 ms 오프셋과 볼륨을 조절하세요.']
     };
     Object.entries(HELP_MAP).forEach(([sel, [title, body]]) => {
       const el = document.querySelector(sel);
@@ -972,7 +806,7 @@
     function updateExtInstallUI(installed) {
       state.extInstalled = installed;
       if (isBridgeEnv) return;
-      $('btn-ext-modal').textContent = installed ? '🧩 확장 설치됨' : '🧩 확장 설치';
+      $('btn-ext-modal').textContent = installed ? '🧩 확장 설치됨' : '🧩 확장 설치·안내';
       $('btn-ext-modal').classList.toggle('active', installed);
       $('ext-status-banner').classList.toggle('show', installed);
       $('ext-modal-mobile-note').classList.toggle('hidden', !isMobile || installed);
@@ -983,23 +817,30 @@
 
     function openExtModal() { updateExtInstallUI(state.extInstalled); $('modal-ext').classList.add('open'); }
     $('btn-ext-modal').addEventListener('click', openExtModal);
+    $('btn-guide-open-ext').addEventListener('click', openExtModal);
     $('btn-close-ext-modal').addEventListener('click', () => $('modal-ext').classList.remove('open'));
     $('btn-close-ext-done').addEventListener('click', () => $('modal-ext').classList.remove('open'));
     $('btn-skip-ext').addEventListener('click', () => { sessionStorage.setItem('skip_ext_prompt', '1'); $('modal-ext').classList.remove('open'); });
     $('btn-recheck-ext').addEventListener('click', () => location.reload());
+
     $('btn-download-ext-zip').addEventListener('click', (e) => {
-      if (!$('chk-ext-permission-agree').checked) { e.preventDefault(); return showToast('먼저 자동 제어 권한 동의 체크박스에 체크해 주세요!', 3000); }
+      if (!$('chk-ext-permission-agree').checked) { e.preventDefault(); showToast('먼저 자동 제어 권한 동의 체크박스에 체크해 주세요!', 3000); return; }
       showToast('확장 브릿지(.zip) 다운로드를 시작합니다!', 3000);
     });
     $('btn-copy-ext-url').addEventListener('click', async () => {
       if (!$('chk-ext-permission-agree').checked) return showToast('먼저 자동 제어 권한 동의 체크박스에 체크해 주세요!', 3000);
-      try { await navigator.clipboard.writeText('chrome://extensions'); showToast('chrome://extensions 복사 완료! 새 탭 주소창에 Ctrl+V 하세요.', 3800); }
-      catch { prompt('아래 주소를 복사해 새 탭 주소창에 붙여넣으세요:', 'chrome://extensions'); }
+      try {
+        await navigator.clipboard.writeText('chrome://extensions');
+        showToast('chrome://extensions 복사 완료! 새 탭 주소창에 Ctrl+V 하세요.', 3800);
+      } catch { prompt('아래 주소를 복사해 새 탭 주소창에 붙여넣으세요:', 'chrome://extensions'); }
     });
 
     if (!isBridgeEnv) {
       if (document.documentElement.dataset.dubBridgeInstalled === '1') updateExtInstallUI(true);
-      else window.postMessage({ __DUB_CHECK_INSTALLED__: true }, '*');
+      else {
+        window.postMessage({ __DUB_CHECK_INSTALLED__: true }, '*');
+        setTimeout(() => { if (!state.extInstalled && !isMobile && !sessionStorage.getItem('skip_ext_prompt')) openExtModal(); }, 650);
+      }
     }
 
     // --- Hybrid Bridge Communication ---
@@ -1009,15 +850,13 @@
     function applyBridgeLayout() {
       $('yt-player-wrap').style.display = 'none'; localVideo.style.display = 'none';
       $('bridge-stage-card').style.display = 'flex';
-      $('standalone-loader-row').classList.add('hidden');
-      $('bridge-loader-row').classList.remove('hidden');
-      $('btn-ext-modal').classList.add('hidden');
-      $('btn-toggle-cc').style.display = 'none';
-      $('btn-open-api-modal').style.display = 'none';
+      $('yt-url-input').classList.add('hidden'); $('btn-load-yt').classList.add('hidden');
+      $('lbl-local-file').classList.add('hidden'); $('btn-ext-modal').classList.add('hidden');
+      $('btn-bridge-reconnect').classList.remove('hidden');
+      $('btn-toggle-cc').style.display = 'none'; $('btn-open-api-modal').style.display = 'none';
       $('source-mode-badge').textContent = '🌉 확장 브릿지';
-      $('vocal-remover-row').style.display = 'flex';
-      $('vocal-badge').textContent = '유튜브 직접 적용';
-      $('hub-env-badge').textContent = '🌉 유튜브 탭과 연결 준비됨';
+      $('vocal-remover-row').style.display = 'flex'; $('vocal-badge').textContent = '유튜브 직접 적용';
+      $('yt-audio-note').innerHTML = '* 보컬 캔슬러를 켜면 재생과 <b>추출 파일(MR)</b> 모두에 음성 제거가 적용됩니다.';
       sendToBridge({ type: 'WEBAPP_READY' });
     }
 
@@ -1045,7 +884,6 @@
         state.ytVideoId = d.videoId;
         $('video-title-text').textContent = d.title || `YouTube (${d.videoId})`;
         $('bridge-stage-title').textContent = d.title || '유튜브 탭과 동기화됨';
-        $('hub-env-badge').textContent = `🌉 연결됨: ${(d.title || 'YouTube').slice(0, 28)}`;
         $('bridge-stage-card').style.backgroundImage = `url(https://i.ytimg.com/vi/${d.videoId}/hqdefault.jpg)`;
 
         const badge = $('cr-badge'), detail = $('cr-detail');
@@ -1070,6 +908,7 @@
           state.subtitles = d.subtitles; renderSubtitles();
           showToast(`유튜브 자막 ${d.subtitles.length}줄을 자동으로 불러왔습니다!`);
         }
+        // Re-sync vocal canceler & mute state whenever YouTube tab loads/navigates
         if (state.localVocalCancel) sendBridgeCmd('SET_VOCAL_CANCEL', { enabled: true });
         applyMuteAndVolume();
       } else if (d.type === 'YT_TRACK_LOADED') {
@@ -1106,8 +945,8 @@
       const author = d.author ? `원작자/채널: ${d.author}` : `영상 ID: ${videoId}`;
       const apiKey = localStorage.getItem('yt_api_key') || '';
       if (!apiKey) {
-        badge.className = 'badge warn'; badge.textContent = '⚖️ 표준 저작권 주의';
-        detail.textContent = `${author} · [원본 확인]으로 라이선스 확인`;
+        badge.className = 'badge warn'; badge.textContent = '⚖️ 표준 저작권 주의 (API 미연동)';
+        detail.textContent = `${author} · [원본 확인] 또는 [API 설정]으로 라이선스 확인`;
         state.copyrightInfo = { checked: false, status: 'unknown', label: badge.textContent, detail: detail.textContent }; return;
       }
       badge.className = 'badge'; badge.textContent = '🔍 저작권 조회 중...';
@@ -1129,7 +968,10 @@
           detail.textContent = `채널: ${ch} · 원저작권자 허락 없이 재배포 불가`;
           state.copyrightInfo = { checked: true, status: 'standard', label: badge.textContent, detail: detail.textContent };
         }
-      } catch (err) { badge.className = 'badge warn'; badge.textContent = '⚖️ API 조회 실패'; detail.textContent = `${author}`; }
+      } catch (err) {
+        badge.className = 'badge warn'; badge.textContent = '⚖️ API 조회 실패 (표준 주의)';
+        detail.textContent = `${author} · ${err.message}`;
+      }
     }
 
     $('btn-open-yt-source').addEventListener('click', () => {
@@ -1317,11 +1159,11 @@
       if (mode === 'youtube') {
         $('yt-player-wrap').style.display = 'block'; localVideo.style.display = 'none';
         $('source-mode-badge').textContent = 'YouTube 모드'; $('vocal-cut-status').className = 'badge warn';
-        $('vocal-remover-row').style.display = 'none'; $('btn-toggle-cc').style.display = 'inline-flex';
+        $('vocal-remover-row').style.display = 'none'; $('yt-audio-note').style.display = 'block'; $('btn-toggle-cc').style.display = 'inline-flex';
       } else if (mode === 'local') {
         $('yt-player-wrap').style.display = 'none'; localVideo.style.display = 'block';
         $('source-mode-badge').textContent = '로컬 영상 모드'; $('vocal-cut-status').className = 'badge ok';
-        $('vocal-remover-row').style.display = 'flex'; $('btn-toggle-cc').style.display = 'none';
+        $('vocal-remover-row').style.display = 'flex'; $('yt-audio-note').style.display = 'none'; $('btn-toggle-cc').style.display = 'none';
         checkCopyrightInfo('');
       }
       applyMuteAndVolume();
@@ -1372,7 +1214,7 @@
       if (state.mode === 'bridge') sendBridgeCmd('SET_VOCAL_CANCEL', { enabled: state.localVocalCancel });
       else { ensureLocalAudioGraph(); updateVocalCancelRouting(); }
       $('vocal-cut-status').textContent = state.localVocalCancel ? '음성 제거 ON' : '원본 오디오';
-      showToast(state.localVocalCancel ? '보컬 캔슬러 ON (추출 시 MR 포함 가능)' : '보컬 캔슬러 OFF');
+      showToast(state.localVocalCancel ? '보컬 캔슬러 ON (추출 시 MR 포함 선택 가능)' : '보컬 캔슬러 OFF');
     });
 
     // --- Transport & Loop ---
@@ -1419,7 +1261,6 @@
     $('btn-jump-a').addEventListener('click', () => seekTo(state.loopStart));
     $('btn-reset-loop').addEventListener('click', () => { state.loopStart = 0; state.loopEnd = state.duration > 0 ? state.duration : 100; syncLoopSlidersFromState(false); });
 
-    // Studio Tabs
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
@@ -1452,7 +1293,6 @@
     }
 
     function renderSubtitles() {
-      $('sub-count-badge').textContent = `${state.subtitles.length}줄`;
       const list = $('script-list');
       if (!state.subtitles.length) { list.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:20px;font-size:0.84rem;">등록된 대본이 없습니다.</div>'; return; }
       list.innerHTML = state.subtitles.map((s, i) => `
@@ -1502,13 +1342,18 @@
       if (state.mode === 'bridge' && state.isExporting) sendToBridge({ type: 'BRIDGE_EXPORT_SUB_TEXT', text: txt });
     }
 
-    // --- Microphone ---
+    // --- Microphone (Clean Connect & Auto-Release so Mic Never Stays Open!) ---
     function releaseMic() {
-      if (state.micStream) { state.micStream.getTracks().forEach((t) => t.stop()); state.micStream = null; }
+      if (state.micStream) {
+        state.micStream.getTracks().forEach((t) => t.stop());
+        state.micStream = null;
+      }
       if (state.micSource) { try { state.micSource.disconnect(); } catch {} state.micSource = null; }
-      state.micAnalyser = null; state.micDestNode = null;
+      state.micAnalyser = null;
+      state.micDestNode = null;
       $('mic-meter').style.width = '0%';
-      $('mic-status-badge').textContent = '해제됨(OFF)'; $('mic-status-badge').className = 'badge';
+      $('mic-status-badge').textContent = '해제됨(OFF)';
+      $('mic-status-badge').className = 'badge';
       $('btn-init-mic').textContent = '마이크 연결';
     }
 
@@ -1585,8 +1430,8 @@
         const id = 'take-' + Date.now();
         state.takes.unshift({ id, name: `테이크 #${state.takes.length + 1}`, startTime: state.recStartTime, duration, blob, url, offsetMs: 0, volume: 1 });
         state.selectedTakeId = id; renderTakes();
-        releaseMic();
-        showToast('녹음 저장 완료! [비포→애프터]로 바로 비교해 보세요.');
+        releaseMic(); // Release mic immediately after recording stops!
+        showToast('더빙 녹음이 저장되었고 마이크는 안전하게 꺼졌습니다.');
       };
       state.isRecording = true; state.mediaRecorder.start(); playVideo();
       $('btn-rec-start').disabled = true; $('btn-rec-stop').disabled = false;
@@ -1605,27 +1450,24 @@
     function renderTakes() {
       $('takes-count-badge').textContent = `${state.takes.length}개`;
       const box = $('takes-list');
-      if (!state.takes.length) { box.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:16px;font-size:0.83rem;">아직 녹음된 테이크가 없습니다.</div>'; return; }
+      if (!state.takes.length) { box.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:20px;font-size:0.84rem;">녹음된 테이크가 없습니다.</div>'; return; }
       box.innerHTML = state.takes.map((t) => `
         <div class="take-card ${t.id === state.selectedTakeId ? 'selected' : ''}" data-id="${t.id}">
           <div class="take-top">
             <strong>${t.name} <span class="badge">${formatTime(t.startTime, true)} (${t.duration.toFixed(1)}초)</span></strong>
             <div class="btn-group">
-              <button class="icon-btn ${t.id === state.selectedTakeId ? 'active' : ''}" data-act="select">${t.id === state.selectedTakeId ? '사용중' : '선택'}</button>
+              <button class="icon-btn ${t.id === state.selectedTakeId ? 'active' : ''}" data-act="select">${t.id === state.selectedTakeId ? '싱크 선택됨' : '싱크 사용'}</button>
               <a href="${t.url}" download="${t.name}.webm" class="file-btn icon-btn">⬇</a>
               <button class="icon-btn" data-act="del">✕</button>
             </div>
           </div>
-          <audio controls src="${t.url}" style="width:100%;height:30px;"></audio>
-          <details class="adv-drawer">
-            <summary>싱크(ms) · 볼륨 세부 조정 ▾</summary>
-            <div class="take-controls">
-              <span>싱크(ms):</span>
-              <input type="number" step="50" value="${t.offsetMs}" data-act="offset" style="width:72px;padding:4px 6px;" />
-              <span>볼륨:</span>
-              <input type="range" min="0" max="1.5" step="0.1" value="${t.volume}" data-act="vol" style="width:75px;" />
-            </div>
-          </details>
+          <audio controls src="${t.url}" style="width:100%;height:32px;"></audio>
+          <div class="take-controls">
+            <span>싱크 미세조정(ms):</span>
+            <input type="number" step="50" value="${t.offsetMs}" data-act="offset" style="width:74px;padding:4px 6px;" />
+            <span>볼륨:</span>
+            <input type="range" min="0" max="1.5" step="0.1" value="${t.volume}" data-act="vol" style="width:75px;" />
+          </div>
         </div>
       `).join('');
       box.querySelectorAll('.take-card').forEach((card) => {
@@ -1719,6 +1561,7 @@
         $('export-audio-source').value = state.takes.length ? 'take' : 'live-mic';
         $('export-take-select-wrap').style.display = state.takes.length ? 'block' : 'none';
       }
+      // Show MR option in bridge & local modes, auto-check if vocal canceler is ON
       const canMR = (state.mode === 'bridge' || state.mode === 'local');
       $('export-mr-row').style.display = canMR ? 'flex' : 'none';
       $('export-include-mr').checked = canMR && state.localVocalCancel;
@@ -1729,8 +1572,7 @@
       $('modal-export').classList.add('open');
     }
     $('btn-open-export').addEventListener('click', openExportModal);
-    $('btn-studio-export').addEventListener('click', openExportModal);
-    $('btn-step4-open-export').addEventListener('click', openExportModal);
+    $('btn-guide-open-export').addEventListener('click', openExportModal);
     $('btn-close-export-modal').addEventListener('click', () => $('modal-export').classList.remove('open'));
     $('btn-cancel-export').addEventListener('click', () => $('modal-export').classList.remove('open'));
     $('export-audio-source').addEventListener('change', (e) => { $('export-take-select-wrap').style.display = (e.target.value === 'take') ? 'block' : 'none'; });
@@ -1743,13 +1585,15 @@
     $('btn-start-export').addEventListener('click', async () => {
       if (!$('export-copyright-agree').checked) return showToast('저작권 주의사항 확인 체크박스에 동의해 주세요.', 3000);
       const audioMode = $('export-audio-source').value, burnSub = $('export-burn-sub').checked;
-      const includeMR = $('export-include-mr').checked, mrVolume = Number($('export-mr-vol').value) / 100;
+      const includeMR = $('export-include-mr').checked;
+      const mrVolume = Number($('export-mr-vol').value) / 100;
       const take = state.takes.find((t) => t.id === $('export-take-select').value);
       if (audioMode === 'take' && !take) return showToast('먼저 더빙을 녹음해 주세요.');
 
       if (state.mode === 'bridge') {
         $('modal-export').classList.remove('open');
-        if (state.syncTakeAudio) state.syncTakeAudio.pause();
+        // CRITICAL FIX: Set isExporting & pause syncTakeAudio BEFORE sending BRIDGE_EXPORT_START to prevent double-audio echo!
+        if (state.syncTakeAudio) { state.syncTakeAudio.pause(); }
         releaseMic();
         state.isExporting = true;
         updateStagePhaseBadge();
@@ -1799,8 +1643,10 @@
         } else if (state.mode === 'local' && includeMR) {
           ensureLocalAudioGraph();
           if (state.localGainNode) {
-            state.localVocalCancel = true; updateVocalCancelRouting();
-            state.localGainNode.gain.value = mrVolume; state.localGainNode.connect(mixDest);
+            state.localVocalCancel = true;
+            updateVocalCancelRouting();
+            state.localGainNode.gain.value = mrVolume;
+            state.localGainNode.connect(mixDest);
           }
         }
         if (audioMode === 'live-mic' && state.micGainNode) {
@@ -1888,8 +1734,6 @@
     });
 
     if (isBridgeEnv) applyBridgeLayout();
-    setViewMode('wizard');
-    goToStep(0);
     syncLoopSlidersFromState(false);
     renderSubtitles();
     renderTakes();
